@@ -172,6 +172,7 @@
     </div>
     <p class="small muted" style="margin:0"><span id="join-status-dot" class="status-dot"></span><span id="join-status">尚未連線</span></p>
     <button class="btn primary big" id="btn-join" type="button">加入遊戲</button>
+    <button class="btn big hidden" id="btn-join-retry" type="button">重新加入</button>
     <p class="tiny muted" style="margin:0">暱稱在同一房間不能重複。加入後請保持這個頁面開著，斷線會自動重連。</p>
   </section>
 
@@ -384,6 +385,13 @@
 /* ================= 共用工具 ================= */
 var PREFIX = "pggame-tw-v1-";
 var LS_KEY = "pg-host-state-v1";
+/* 跨網路（不同 NAT）連線需要 TURN 中繼，否則 ICE 可能無聲卡住 */
+var ICE_CONFIG = { iceServers: [
+  { urls: "stun:stun.l.google.com:19302" },
+  { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
+  { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
+  { urls: "turns:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" }
+]};
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); }
@@ -519,7 +527,7 @@ function openHostPeer(){
   }
   setDot($("host-conn-dot"), "busy"); $("host-conn-text").textContent = "連線建立中…";
   if(peer){ try{ peer.destroy(); }catch(e){} }
-  peer = new Peer(PREFIX + H.code, { debug: 0 });
+  peer = new Peer(PREFIX + H.code, { debug: 0, config: ICE_CONFIG });
   peer.on("open", function(){
     setDot($("host-conn-dot"), "ok"); $("host-conn-text").textContent = "房間已開啟，可加入";
     broadcast();
@@ -754,7 +762,10 @@ function renderHost(){
 }
 
 /* ================= 參賽者 ================= */
-var P = { code:null, nickname:null, playerId:null, state:null, conn:null, reconnects:0, joined:false };
+var P = { code:null, nickname:null, playerId:null, state:null, conn:null, reconnects:0, joined:false,
+  attempt:0, connectTimer:null, generation:0, connecting:false, reconnectScheduled:false };
+var CONNECT_TIMEOUT_MS = 12000;
+var MAX_CONNECT_RETRIES = 3;
 var pendingPhotoData = null; // 已壓縮待送出的照片
 
 function startPlayerJoin(prefillCode){
@@ -769,54 +780,110 @@ function joinGame(){
   var nick = String($("join-name").value||"").trim().slice(0,20);
   if(code.length < 4){ toast("請輸入主持人給的房間碼"); return; }
   if(!nick){ toast("請先輸入暱稱"); return; }
-  P.code = code; P.nickname = nick; P.reconnects = 0;
+  P.code = code; P.nickname = nick; P.reconnects = 0; P.attempt = 0; P.joined = false;
+  $("btn-join-retry").classList.add("hidden");
   connectToHost();
+}
+function setPlayerConnStatus(cls, text){
+  setDot($("join-status-dot"), cls); if($("join-status")) $("join-status").textContent = text;
+  setDot($("p-conn-dot"), cls); if($("p-conn-text")) $("p-conn-text").textContent = text;
+}
+function clearConnectTimer(){
+  if(P.connectTimer){ clearTimeout(P.connectTimer); P.connectTimer = null; }
+}
+function showManualRetry(){
+  if(P.joined){ $("btn-reconnect").classList.remove("hidden"); }
+  else { $("btn-join-retry").classList.remove("hidden"); }
+}
+/* 連線未在時限內建立（或建立前就斷掉）：銷毀舊 peer、自動重試，次數用完才請使用者手動重試 */
+function retryOrFail(kind){
+  clearConnectTimer();
+  P.connecting = false;
+  P.generation++; /* 讓舊 peer / conn 的後續事件失效 */
+  if(peer){ try{ peer.destroy(); }catch(e){} peer = null; }
+  P.conn = null;
+  var label = kind === "timeout" ? "連線逾時" : "連線中斷";
+  if(P.attempt < MAX_CONNECT_RETRIES){
+    P.attempt++;
+    setPlayerConnStatus("busy", label + "，正在重試（第 " + P.attempt + " / " + MAX_CONNECT_RETRIES + " 次）…");
+    toast(label + "，正在重試…");
+    setTimeout(function(){ if(role === "player" && P.code) connectToHost(); }, 900);
+  } else {
+    setPlayerConnStatus("err", label + "，請確認主持人頁面開著、房間碼正確與網路正常，再按「" + (P.joined ? "重新連線" : "重新加入") + "」");
+    toast(label + "，請確認後再試一次");
+    showManualRetry();
+  }
 }
 function connectToHost(){
   if(typeof Peer === "undefined"){
-    setDot($("join-status-dot"), "err"); if($("join-status")) $("join-status").textContent = "連線元件載入失敗，請檢查網路後重新整理";
+    setPlayerConnStatus("err", "連線元件載入失敗，請檢查網路後重新整理");
     toast("連線元件載入失敗，請檢查網路後重新整理頁面");
+    showManualRetry();
     return;
   }
-  setDot($("join-status-dot"), "busy"); if($("join-status")) $("join-status").textContent = "連線中…";
-  setDot($("p-conn-dot"), "busy"); if($("p-conn-text")) $("p-conn-text").textContent = "連線中…";
+  clearConnectTimer();
+  var gen = ++P.generation;
+  P.connecting = true;
+  $("btn-join-retry").classList.add("hidden");
+  $("btn-reconnect").classList.add("hidden");
+  setPlayerConnStatus("busy", P.attempt > 0
+    ? "連線逾時，正在重試（第 " + P.attempt + " / " + MAX_CONNECT_RETRIES + " 次）…"
+    : "連線中…");
   if(peer){ try{ peer.destroy(); }catch(e){} }
-  peer = new Peer({ debug: 0 });
-  peer.on("open", function(){
-    var conn = peer.connect(PREFIX + P.code, { reliable: true, metadata: { nickname: P.nickname } });
+  peer = new Peer({ debug: 0, config: ICE_CONFIG });
+  var myPeer = peer;
+  /* 資料連線若 12 秒內沒有真正連上主持人（收到 state），不要無聲卡在「連線中…」 */
+  P.connectTimer = setTimeout(function(){
+    if(gen !== P.generation || !P.connecting) return;
+    retryOrFail("timeout");
+  }, CONNECT_TIMEOUT_MS);
+  myPeer.on("open", function(){
+    if(gen !== P.generation) return;
+    var conn = myPeer.connect(PREFIX + P.code, { reliable: true, metadata: { nickname: P.nickname } });
     P.conn = conn;
-    conn.on("open", function(){ conn.send({ type:"join", nickname: P.nickname }); });
-    conn.on("data", function(data){ handleHostData(data); });
-    conn.on("close", function(){ onPlayerDisconnected(); });
-    conn.on("error", function(){ onPlayerDisconnected(); });
+    conn.on("open", function(){ if(gen === P.generation) conn.send({ type:"join", nickname: P.nickname }); });
+    conn.on("data", function(data){ if(gen === P.generation) handleHostData(data); });
+    conn.on("close", function(){ if(gen === P.generation) onPlayerDisconnected(); });
+    conn.on("error", function(){ if(gen === P.generation) onPlayerDisconnected(); });
   });
-  peer.on("error", function(err){
+  myPeer.on("error", function(err){
+    if(gen !== P.generation) return;
     if(err.type === "peer-unavailable"){
-      setDot($("join-status-dot"), "err"); if($("join-status")) $("join-status").textContent = "找不到這個房間，確認房間碼或主持人是否在線";
-      setDot($("p-conn-dot"), "err"); if($("p-conn-text")) $("p-conn-text").textContent = "找不到房間";
+      clearConnectTimer(); P.connecting = false;
+      setPlayerConnStatus("err", "找不到這個房間，確認房間碼或主持人是否在線");
       toast("找不到房間：確認房間碼，主持人頁面要保持開啟");
-      if(P.joined) scheduleReconnect();
-    } else if(P.joined){ scheduleReconnect(); }
+      if(P.joined) scheduleReconnect(); else showManualRetry();
+    } else if(P.connecting){ retryOrFail("closed"); }
+    else if(P.joined){ scheduleReconnect(); }
   });
 }
 function scheduleReconnect(){
-  if(P.reconnects >= 6){ $("btn-reconnect").classList.remove("hidden"); return; }
+  clearConnectTimer(); P.connecting = false;
+  if(P.reconnectScheduled) return;
+  if(P.reconnects >= 6){
+    setPlayerConnStatus("err", "連線中斷，請按「重新連線」再試");
+    $("btn-reconnect").classList.remove("hidden"); return;
+  }
   P.reconnects++;
-  setDot($("p-conn-dot"), "busy"); if($("p-conn-text")) $("p-conn-text").textContent = "斷線了，自動重連中（" + P.reconnects + "）…";
-  setTimeout(function(){ if(role==="player" && P.code) connectToHost(); }, 1800 * P.reconnects);
+  P.reconnectScheduled = true;
+  setPlayerConnStatus("busy", "斷線了，自動重連中（" + P.reconnects + "）…");
+  setTimeout(function(){ P.reconnectScheduled = false; if(role==="player" && P.code){ P.attempt = 0; connectToHost(); } }, 1800 * P.reconnects);
 }
 function onPlayerDisconnected(){
+  if(P.connecting){ retryOrFail("closed"); return; }
   if(!P.joined) return;
-  setDot($("p-conn-dot"), "err"); if($("p-conn-text")) $("p-conn-text").textContent = "已斷線";
+  setPlayerConnStatus("err", "已斷線");
   scheduleReconnect();
 }
 function handleHostData(data){
   if(!data) return;
-  if(data.type === "error"){ toast(data.message || "發生錯誤"); setDot($("join-status-dot"), "err"); if($("join-status")) $("join-status").textContent = data.message||""; return; }
+  if(data.type === "error"){ clearConnectTimer(); P.connecting = false; toast(data.message || "發生錯誤"); setDot($("join-status-dot"), "err"); if($("join-status")) $("join-status").textContent = data.message||""; if(!P.joined) showManualRetry(); return; }
   if(data.type === "welcome"){ P.playerId = data.playerId; return; }
   if(data.type === "uploaded"){ toast("照片送出成功 ✓"); $("p-upload-status").innerHTML = "✓ 已送出！可以重選照片再送一次來更換。"; return; }
   if(data.type === "state"){
-    P.state = data.state; P.joined = true; P.reconnects = 0;
+    clearConnectTimer(); P.connecting = false;
+    P.state = data.state; P.joined = true; P.reconnects = 0; P.attempt = 0;
+    $("btn-join-retry").classList.add("hidden");
     $("view-home").classList.add("hidden");
     $("view-host").classList.add("hidden");
     $("view-player").classList.remove("hidden");
@@ -927,6 +994,7 @@ function renderPlayer(){
 $("btn-go-host").addEventListener("click", function(){ startHost(null); });
 $("btn-go-player").addEventListener("click", function(){ startPlayerJoin(null); });
 $("btn-join").addEventListener("click", joinGame);
+$("btn-join-retry").addEventListener("click", joinGame);
 $("join-code").addEventListener("keydown", function(e){ if(e.key==="Enter") joinGame(); });
 $("join-name").addEventListener("keydown", function(e){ if(e.key==="Enter") joinGame(); });
 
@@ -995,7 +1063,7 @@ $("btn-leave").addEventListener("click", function(){
   if(peer){ try{ peer.destroy(); }catch(e){} }
   location.href = location.href.split("?")[0].split("#")[0];
 });
-$("btn-reconnect").addEventListener("click", function(){ P.reconnects = 0; connectToHost(); });
+$("btn-reconnect").addEventListener("click", function(){ P.reconnects = 0; P.attempt = 0; connectToHost(); });
 
 /* ================= 啟動 ================= */
 (function init(){
