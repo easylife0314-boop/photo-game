@@ -353,6 +353,19 @@
   .disp-final-lb{max-width:780px;margin:22px auto;position:relative}
   .disp-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px;margin-top:26px;position:relative}
   .disp-gallery .gitem img{height:200px}
+  .slot-chips{display:flex;gap:5px;flex-wrap:wrap;flex:1 1 100%;min-width:0}
+  .slot-chip{font-size:.72rem;font-weight:900;border-radius:999px;padding:2px 8px;background:#f1eaff;color:#6a55b8;white-space:nowrap}
+  .slot-chip.done{background:linear-gradient(115deg,#00c2a8,#00a6c8);color:#fff}
+  .slot-chip.receiving{background:#ffe66d;color:#7a4a00;animation:breathe-soft 1.2s ease-in-out infinite}
+  .slot-chip.optional{background:#fff;border:2px dashed #e5d9f5;color:var(--muted)}
+  .prow{flex-wrap:wrap}
+  .proxy-panel{border:3px solid #ffe0ec;border-radius:22px;padding:16px;background:#fff8ec}
+  .proxy-voters{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .proxy-voter{border:3px solid #fff;border-radius:999px;padding:8px 16px;font-family:inherit;font-weight:900;cursor:pointer;background:#f1eaff;color:var(--ink);box-shadow:0 4px 0 rgba(43,33,64,.18)}
+  .proxy-voter.on{background:linear-gradient(120deg,var(--violet),var(--pink));color:#fff;transform:scale(1.05) rotate(-1deg)}
+  .proxy-voter .pv-state{font-size:.78rem;font-weight:800;opacity:.85}
+  input[type="range"]{width:100%;accent-color:var(--accent);cursor:pointer}
+  .round-setting{border:3px dashed #ffd60a;border-radius:20px;padding:14px 16px;background:#fffdf0}
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation:none!important;transition:none!important}
   }
@@ -370,11 +383,11 @@
     <span class="deco-star s1" aria-hidden="true">★</span><span class="deco-star s2" aria-hidden="true">★</span><span class="deco-star s3" aria-hidden="true">★</span>
     <h1>是你？是你！<br><span class="hl">讓我慧眼識珠</span></h1>
     <p style="font-size:1.25rem;font-weight:800;color:var(--ink)">「怎麼樣？我也年輕過吧！」</p>
-    <p>每個人偷偷上傳兩張多年前的自己，大螢幕一張一張秀出來，全場用手機投票猜：這到底是誰？猜對得分，猜錯就等著被本人笑。最後看看誰是全場最慧眼識珠的那雙眼睛。</p>
+    <p>每個人偷偷上傳至少兩張多年前的自己（想增加難度還可以再加），大螢幕一張一張秀出來，全場用手機投票猜：這到底是誰？猜對得分，猜錯就等著被本人笑。最後看看誰是全場最慧眼識珠的那雙眼睛。</p>
   </div>
 
   <div class="steps" aria-hidden="true">
-    <div class="step">1 開房</div><div class="step">2 上大螢幕</div><div class="step">3 上傳兩張</div><div class="step">4 抽題</div><div class="step">5 投票揭曉</div>
+    <div class="step">1 開房</div><div class="step">2 上大螢幕</div><div class="step">3 上傳照片</div><div class="step">4 抽題</div><div class="step">5 投票揭曉</div>
   </div>
 
   <div class="role-grid">
@@ -394,7 +407,7 @@
       <span class="role-ico" aria-hidden="true">🙋</span>
       <span class="tag">第三步 · 手機加入</span>
       <h3>我是參賽者</h3>
-      <p class="muted" style="margin:8px 0 0">掃大螢幕上的 QR Code 加入，匿名上傳兩張多年前的你，每輪用手機投票猜人。</p>
+      <p class="muted" style="margin:8px 0 0">掃大螢幕上的 QR Code 加入，匿名上傳至少兩張多年前的你，每輪用手機投票猜人。</p>
     </button>
   </div>
 
@@ -435,11 +448,12 @@
   <section class="card stack" style="margin-top:16px">
     <h2 class="serif" style="font-size:1.5rem">遊戲說明：怎麼樣？我也年輕過吧！</h2>
     <ul class="howto">
-      <li><strong>翻出多年前的你。</strong>每個人匿名上傳兩張老照片——學生時代的制服照、青春年少的殺馬特髮型、剛出社會的青澀模樣都歡迎。越有年代感，大家越猜不到。</li>
+      <li><strong>翻出多年前的你。</strong>每個人匿名上傳至少兩張老照片（最多四張，多放幾張更難被刪去法猜中）——學生時代的制服照、青春年少的殺馬特髮型、剛出社會的青澀模樣都歡迎。越有年代感，大家越猜不到。</li>
       <li><strong>大螢幕一張一張秀。</strong>公播平台隨機抽出一張照片放大給全場看，只給一個年代小提示，主人是誰先保密。</li>
       <li><strong>手機投票猜人。</strong>每個人在自己手機上點選你覺得的那個人。想清楚再點——也可以在揭曉前改答案，別被旁邊的人帶風向。</li>
       <li><strong>猜對得分。</strong>揭曉時答對的人 +1 分；照片主人那一輪不計分，負責坐好看大家猜，順便裝沒事。</li>
-      <li><strong>慧眼識珠加冕。</strong>所有照片猜完後公布最終排行，答對最多的人就是本場慧眼識珠，照片的主人們則集體證明：怎麼樣，我也年輕過吧！</li>
+      <li><strong>別只靠刪去法。</strong>照片會隨機抽、不是每張都會被抽到，也不會公布還剩幾張，猜的時候別只靠刪去法，認真看臉！</li>
+      <li><strong>慧眼識珠加冕。</strong>回合結束後公布最終排行，答對最多的人就是本場慧眼識珠，照片的主人們則集體證明：怎麼樣，我也年輕過吧！</li>
     </ul>
   </section>
 
@@ -498,6 +512,7 @@
           <div><div class="big-count" id="host-stat-uploaded">0</div><div class="small muted">照片池總張數</div></div>
           <div><div class="big-count" id="host-stat-remain">0</div><div class="small muted">尚未抽出</div></div>
           <div><div class="big-count" id="host-stat-round">0</div><div class="small muted">目前回合</div></div>
+          <div><div class="big-count" id="host-stat-planned">0</div><div class="small muted">預計總回合</div></div>
         </div>
         <div id="host-player-list" class="plist"></div>
         <p id="host-player-empty" class="muted small" style="margin:0">還沒有人加入。把房間碼投影出來，大家掃碼後名單會即時出現。</p>
@@ -511,8 +526,8 @@
 
       <section class="card flat stack" style="gap:10px">
         <h3 style="font-size:1.05rem">主持人代為新增照片</h3>
-        <p class="small muted" style="margin:0">有人把照片傳給你、或想補照片時用。每人最多兩張，分別選好再加入；上傳者身分只有揭曉時才會公開。</p>
-        <label class="flabel" for="manual-owner">這兩張照片是誰的？</label>
+        <p class="small muted" style="margin:0">有人把照片傳給你、或想補照片時用。每人 2 張必備、最多 4 張（第 3、4 張選填，多放更防算牌），分別選好再加入。沒手機的人也由你在這裡代加照片，投票時用舞台下方的「代投票」面板幫他投；上傳者身分只有揭曉時才會公開。</p>
+        <label class="flabel" for="manual-owner">這些照片是誰的？</label>
         <select id="manual-owner"></select>
         <div class="slot-box stack" style="gap:8px">
           <h3>第一張</h3>
@@ -534,6 +549,28 @@
           <input type="file" id="manual-file-2" accept="image/*" class="hidden">
           <button class="btn violet" id="btn-manual-photo-2" type="button" disabled>加入照片池（第二張）</button>
         </div>
+        <div class="slot-box stack" style="gap:8px">
+          <h3>第三張（選填）</h3>
+          <p class="small muted" style="margin:0">想增加難度？再加一張。</p>
+          <div class="seg" id="manual-era-seg-3" role="group" aria-label="照片年代"><button type="button" data-era="學生時代">學生時代</button><button type="button" data-era="青春年少">青春年少</button><button type="button" data-era="剛出社會">剛出社會</button><button type="button" data-era="多年以前" class="on">多年以前</button></div>
+          <label class="filepick" for="manual-file-3">
+            <span id="manual-file-label-3">點這裡選照片（選填）</span>
+            <img id="manual-preview-3" class="hidden" alt="代為新增的第3張照片預覽">
+          </label>
+          <input type="file" id="manual-file-3" accept="image/*" class="hidden">
+          <button class="btn violet" id="btn-manual-photo-3" type="button" disabled>加入照片池（第三張）</button>
+        </div>
+        <div class="slot-box stack" style="gap:8px">
+          <h3>第四張（選填）</h3>
+          <p class="small muted" style="margin:0">想增加難度？再加一張。</p>
+          <div class="seg" id="manual-era-seg-4" role="group" aria-label="照片年代"><button type="button" data-era="學生時代">學生時代</button><button type="button" data-era="青春年少">青春年少</button><button type="button" data-era="剛出社會">剛出社會</button><button type="button" data-era="多年以前" class="on">多年以前</button></div>
+          <label class="filepick" for="manual-file-4">
+            <span id="manual-file-label-4">點這裡選照片（選填）</span>
+            <img id="manual-preview-4" class="hidden" alt="代為新增的第4張照片預覽">
+          </label>
+          <input type="file" id="manual-file-4" accept="image/*" class="hidden">
+          <button class="btn violet" id="btn-manual-photo-4" type="button" disabled>加入照片池（第四張）</button>
+        </div>
       </section>
     </div>
 
@@ -546,12 +583,18 @@
         <div id="host-stage-photo-wrap">
           <div class="stage-empty" id="host-stage-empty">
             <p style="font-size:1.1rem;font-weight:800;color:var(--ink);margin:0 0 6px">照片池還在收集中</p>
-            <p style="margin:0">每位參賽者上傳兩張多年前的自己之後，按下方按鈕開始抽題。照片是誰的只有系統知道，揭曉前不會洩漏。</p>
+            <p style="margin:0">每位參賽者上傳至少兩張多年前的自己之後，按下方按鈕開始抽題。照片不會全部抽完（回合數見下方設定），沒抽到的不會公開，比較難靠刪去法算牌。照片是誰的只有系統知道，揭曉前不會洩漏。</p>
           </div>
           <img id="host-stage-photo" class="stage-photo hidden" alt="本輪要猜的照片">
         </div>
         <div class="row" id="host-stage-meta"></div>
+        <div class="round-setting" id="host-round-setting">
+          <label class="flabel" for="host-round-pct">本場回合數（防算牌）：抽照片池的 <span id="host-round-pct-label">75%</span></label>
+          <input type="range" id="host-round-pct" min="50" max="100" step="5" value="75" aria-label="抽取照片池的百分比">
+          <p class="small muted" style="margin:4px 0 0" id="host-round-plan-text">照片池目前 0 張，預計進行 0 回合；沒抽到的照片不會公開。預設 75% 是兼顧好玩與防刪去法的好平衡，人少時可降到 50–60%。</p>
+        </div>
         <div id="host-reveal-box" class="hidden"></div>
+        <div id="host-proxy-panel" class="proxy-panel hidden"></div>
         <div class="row">
           <button class="btn primary" id="btn-draw" type="button">🎲 隨機抽一張，開始投票</button>
           <button class="btn teal hidden" id="btn-reveal" type="button">揭曉答案</button>
@@ -600,8 +643,8 @@
 
   <!-- 上傳階段 -->
   <section id="p-sec-upload" class="card stack">
-    <h2 style="font-size:1.2rem">請提供多年前的你（兩張）</h2>
-    <p class="muted" style="margin:0">怎麼樣？我也年輕過吧！挑兩張多年前的自己——學生時代、青春年少、剛出社會都可以。大家只會在大螢幕上看到照片，猜不出是誰上傳的，揭曉前你的身分保密。兩張分別送出，送第二張不會取代第一張；想換掉某一張，重新選那一格再送一次就好。</p>
+    <h2 style="font-size:1.2rem">請提供多年前的你（至少兩張）</h2>
+    <p class="muted" style="margin:0">怎麼樣？我也年輕過吧！挑至少兩張多年前的自己——學生時代、青春年少、剛出社會都可以；想增加難度，第 3、4 張也可以再加（選填）。大家只會在大螢幕上看到照片，猜不出是誰上傳的，揭曉前你的身分保密。每張分別送出、互不取代；送出後要看到「主持人已收到 ✓」才算成功，失敗會自動重傳，也可以點重傳按鈕。遊戲開始前想換任何一張，重新選那一格再送一次就好。照片會隨機抽、不是每張都會被抽到。</p>
     <div class="slot-grid">
     <div class="slot-box stack" style="gap:8px">
       <h3>第一張 <span class="small" id="p-slot-state-1" style="color:var(--teal);font-weight:800"></span></h3>
@@ -613,6 +656,7 @@
       </label>
       <input type="file" id="p-file-1" accept="image/*" class="hidden">
       <button class="btn primary big" id="btn-upload-1" type="button" disabled>送出第一張</button>
+      <button class="btn danger big hidden" id="btn-retry-1" type="button">上傳失敗，點我重傳</button>
       <p class="small" id="p-upload-status-1" style="margin:0"></p>
     </div>
     <div class="slot-box stack" style="gap:8px">
@@ -625,11 +669,40 @@
       </label>
       <input type="file" id="p-file-2" accept="image/*" class="hidden">
       <button class="btn primary big" id="btn-upload-2" type="button" disabled>送出第二張</button>
+      <button class="btn danger big hidden" id="btn-retry-2" type="button">上傳失敗，點我重傳</button>
       <p class="small" id="p-upload-status-2" style="margin:0"></p>
+    </div>
+    <div class="slot-box stack" style="gap:8px">
+      <h3>第三張（選填）<span class="small" id="p-slot-state-3" style="color:var(--teal);font-weight:800"></span></h3>
+      <p class="small muted" style="margin:0">想增加難度？再加一張，別人更難靠刪去法猜中你。</p>
+      <label class="flabel">這張是哪個年代的你？（會當作投票提示）</label>
+      <div class="seg" id="p-era-seg-3" role="group" aria-label="照片年代"><button type="button" data-era="學生時代">學生時代</button><button type="button" data-era="青春年少">青春年少</button><button type="button" data-era="剛出社會">剛出社會</button><button type="button" data-era="多年以前" class="on">多年以前</button></div>
+      <label class="filepick" for="p-file-3">
+        <span id="p-file-label-3">📷 點這裡選照片 / 拍照（選填）</span>
+        <img id="p-preview-3" class="hidden" alt="你選的第3張照片預覽">
+      </label>
+      <input type="file" id="p-file-3" accept="image/*" class="hidden">
+      <button class="btn primary big" id="btn-upload-3" type="button" disabled>送出第三張</button>
+      <button class="btn danger big hidden" id="btn-retry-3" type="button">上傳失敗，點我重傳</button>
+      <p class="small" id="p-upload-status-3" style="margin:0"></p>
+    </div>
+    <div class="slot-box stack" style="gap:8px">
+      <h3>第四張（選填）<span class="small" id="p-slot-state-4" style="color:var(--teal);font-weight:800"></span></h3>
+      <p class="small muted" style="margin:0">想增加難度？再加一張，別人更難靠刪去法猜中你。</p>
+      <label class="flabel">這張是哪個年代的你？（會當作投票提示）</label>
+      <div class="seg" id="p-era-seg-4" role="group" aria-label="照片年代"><button type="button" data-era="學生時代">學生時代</button><button type="button" data-era="青春年少">青春年少</button><button type="button" data-era="剛出社會">剛出社會</button><button type="button" data-era="多年以前" class="on">多年以前</button></div>
+      <label class="filepick" for="p-file-4">
+        <span id="p-file-label-4">📷 點這裡選照片 / 拍照（選填）</span>
+        <img id="p-preview-4" class="hidden" alt="你選的第4張照片預覽">
+      </label>
+      <input type="file" id="p-file-4" accept="image/*" class="hidden">
+      <button class="btn primary big" id="btn-upload-4" type="button" disabled>送出第四張</button>
+      <button class="btn danger big hidden" id="btn-retry-4" type="button">上傳失敗，點我重傳</button>
+      <p class="small" id="p-upload-status-4" style="margin:0"></p>
     </div>
     </div>
     <div class="divider"></div>
-    <p class="small muted" style="margin:0">現場已加入 <strong id="p-player-count" style="color:var(--ink)">0</strong> 人，照片池已有 <strong id="p-upload-count" style="color:var(--ink)">0</strong> 張。等主持人開始抽題，大螢幕秀出照片後就可以在手機上投票猜人；猜對得分，輪到自己的照片時不計分，裝沒事就好。</p>
+    <p class="small muted" style="margin:0">現場已加入 <strong id="p-player-count" style="color:var(--ink)">0</strong> 人，照片收集中。等主持人開始抽題，大螢幕秀出照片後就可以在手機上投票猜人；猜對得分，輪到自己的照片時不計分，裝沒事就好。</p>
   </section>
 
   <!-- 投票階段 -->
@@ -692,10 +765,10 @@
     <div>
       <h1 class="disp-title">是你？是你！<br><span class="hl">讓我慧眼識珠</span></h1>
       <p class="disp-tagline">怎麼樣？我也年輕過吧！</p>
-      <p class="disp-oneline">掃 QR Code 加入，匿名上傳兩張多年前的你；等一下照片會一張一張秀在這裡，全場用手機投票猜是誰，猜對得分！</p>
+      <p class="disp-oneline">掃 QR Code 加入，匿名上傳至少兩張多年前的你；等一下照片會隨機一張一張秀在這裡（不是每張都會被抽到，別只靠刪去法！），全場用手機投票猜是誰，猜對得分！</p>
       <div class="disp-counts">
         <div><div class="num" id="disp-count-players">0</div><div class="lab">已加入參賽者</div></div>
-        <div><div class="num" id="disp-count-photos">0</div><div class="lab">已上傳照片（每人兩張）</div></div>
+        <div><div class="lab" style="font-size:1.3rem;padding:14px 6px">📸 照片收集中…</div></div>
       </div>
       <p class="muted" id="disp-lobby-note" style="margin-top:22px;font-weight:700">等大家上傳完成，主持人就會開始抽題…</p>
     </div>
@@ -1090,13 +1163,13 @@ function compressImage(file, cb){
   var url = URL.createObjectURL(file);
   var img = new Image();
   img.onload = function(){
-    var max = 900, w = img.naturalWidth, h = img.naturalHeight;
+    var max = 1200, w = img.naturalWidth, h = img.naturalHeight;
     var scale = Math.min(1, max / Math.max(w,h));
     var cw = Math.max(1, Math.round(w*scale)), ch = Math.max(1, Math.round(h*scale));
     var c = document.createElement("canvas"); c.width=cw; c.height=ch;
     c.getContext("2d").drawImage(img,0,0,cw,ch);
     URL.revokeObjectURL(url);
-    cb(c.toDataURL("image/jpeg", 0.82));
+    cb(c.toDataURL("image/jpeg", 0.8));
   };
   img.onerror = function(){ URL.revokeObjectURL(url); toast("這張照片讀取失敗，換一張試試"); };
   img.src = url;
@@ -1123,12 +1196,26 @@ function eraHint(era){
   return "提示：這是多年以前的他";
 }
 
+function normalizeSlot(v){
+  v = Math.floor(Number(v));
+  return (v >= 1 && v <= 4) ? v : 1;
+}
+var SLOT_WORDS = {1:"一", 2:"二", 3:"三", 4:"四"};
+function plannedRoundsFor(total, pct){
+  if(!total || total < 1) return 0;
+  pct = Math.min(100, Math.max(50, Number(pct) || 75));
+  return Math.max(1, Math.min(total, Math.round(total * pct / 100)));
+}
+
 /* ================= 狀態 ================= */
 var role = null; // 'host' | 'player' | 'display'
 
 /* 主持人權威狀態 */
 var H = null; // {code, hostSid, phase, players:[], photos:[], currentId, votes:{}, round}
 var uploadsInFlight = {}; // "playerId:uploadId" -> {chunks:{index:data}, got, total, era, ownerId}
+var completedUploads = {}; // "playerId:uploadId" -> slot，已組裝完成，重送只回確認不重複加入
+var lastUploadRenderAt = 0;
+var proxyVoterId = null; // 主持人代投票：目前在幫誰投
 var hostClaimed = false, hostEverClaimed = false;
 var hostCheckTimer = null, hostRegens = 0, hostRelayWarnTimer = null;
 var hostPresenceTimer = null, hostSeenTimer = null;
@@ -1136,11 +1223,23 @@ var sentPhotoTo = {}, sentGalleryTo = {}; // 已送過的照片不重複塞進�
 var displays = {}; // displayId -> {lastSeen}，公播平台不算參賽者
 
 function newHostState(code){
-  return { code:code, hostSid:uid(), secret:genSecret(), phase:"collecting", players:[], photos:[], currentId:null, votes:{}, round:0, finished:false };
+  return { code:code, hostSid:uid(), secret:genSecret(), phase:"collecting", players:[], photos:[], currentId:null, votes:{}, round:0, finished:false,
+    roundPct:75, plannedRounds:null, lastOwnerId:null };
 }
 function hostPlayerById(id){ return H.players.find(function(p){return p.id===id;}); }
 function hostPhotoById(id){ return H.photos.find(function(p){return p.id===id;}); }
 function currentPhoto(){ return H && H.currentId ? hostPhotoById(H.currentId) : null; }
+function currentPlannedRounds(){
+  if(!H) return 0;
+  if(H.plannedRounds) return H.plannedRounds;
+  return plannedRoundsFor(H.photos.length, H.roundPct || 75);
+}
+function isProxyPlayer(p){
+  /* 主持人手動新增（沒手機）的人；若後來用手機加入並在線，就改用自己手機投 */
+  var manual = !!(p && (p.manual || String(p.peerId||"").indexOf("manual-") === 0));
+  var onPhone = !!(p && p.connected && String(p.peerId||"").indexOf("mqtt-") === 0);
+  return manual && !onPhone;
+}
 
 function saveHost(){
   if(!H) return;
@@ -1156,18 +1255,17 @@ function publicStateFor(playerId){
   var revealed = H.phase === "revealed" || H.phase === "finished";
   var pub = {
     phase: H.phase, round: H.round,
+    /* 防算牌：不送每人上傳張數、照片池總數與剩餘數給玩家/公播 */
     players: H.players.map(function(p){
-      var cnt = H.photos.filter(function(ph){return ph.ownerId===p.id;}).length;
-      return { id:p.id, nickname:p.nickname, connected:!!p.connected,
-        uploadCount: cnt, hasUploaded: cnt > 0, score:p.score||0 };
+      return { id:p.id, nickname:p.nickname, connected:!!p.connected, score:p.score||0 };
     }),
     myUploads: H.photos.filter(function(ph){return ph.ownerId===playerId;})
       .map(function(ph){ return { slot: ph.slot || 1, era: normalizeEra(ph.era) }; }),
     eligibleVoters: cur ? H.players.filter(function(p){return p.id!==cur.ownerId;}).length
                         : H.players.length,
-    totalPhotos: H.photos.length,
-    remainPhotos: H.photos.filter(function(p){return !p.used;}).length,
-    votedCount: Object.keys(H.votes).length,
+    votedCount: cur
+      ? Object.keys(H.votes).filter(function(pid){ return pid !== cur.ownerId; }).length
+      : Object.keys(H.votes).length,
     current: null, myVote: null, isMine: false,
     distribution: null, correctIds: null, gallery: null, leaderboard: null
   };
@@ -1190,7 +1288,8 @@ function publicStateFor(playerId){
     }
   }
   if(H.phase==="finished"){
-    pub.gallery = H.photos.map(function(ph){
+    /* 回顧相簿只公開抽過的照片，沒抽到的不公開（防算牌） */
+    pub.gallery = H.photos.filter(function(ph){ return ph.used; }).map(function(ph){
       var o = hostPlayerById(ph.ownerId);
       return { id:ph.id, era:normalizeEra(ph.era), dataUrl:ph.dataUrl, ownerNickname: o?o.nickname:"（已離開）" };
     });
@@ -1256,19 +1355,29 @@ function startHost(resume){
     H = resume;
     if(!H.hostSid) H.hostSid = uid();
     if(!H.secret) H.secret = genSecret();
-    H.players.forEach(function(p){ p.connected = false; });
+    H.players.forEach(function(p){
+      p.connected = false;
+      if(String(p.peerId||"").indexOf("manual-") === 0) p.manual = true;
+    });
+    if(!H.roundPct) H.roundPct = 75;
+    if(H.plannedRounds == null && H.round > 0)
+      H.plannedRounds = H.round + H.photos.filter(function(ph){ return !ph.used; }).length;
+    if(!H.lastOwnerId && H.currentId){
+      var curSaved = H.photos.find(function(ph){ return ph.id === H.currentId; });
+      if(curSaved) H.lastOwnerId = curSaved.ownerId;
+    }
     /* 舊版存檔遷移：原本一人一張的照片成為第一張，年代標籤換新 */
     var slotSeen = {};
     H.photos.forEach(function(ph){
       ph.era = normalizeEra(ph.era);
-      if(ph.slot !== 1 && ph.slot !== 2){
+      if(!(ph.slot >= 1 && ph.slot <= 4)){
         slotSeen[ph.ownerId] = (slotSeen[ph.ownerId] || 0) + 1;
-        ph.slot = Math.min(2, slotSeen[ph.ownerId]);
+        ph.slot = Math.min(4, slotSeen[ph.ownerId]);
       }
     });
   } else { H = newHostState(genCode()); saveHost(); }
   hostRegens = 0; hostEverClaimed = false;
-  sentPhotoTo = {}; sentGalleryTo = {}; uploadsInFlight = {}; displays = {};
+  sentPhotoTo = {}; sentGalleryTo = {}; uploadsInFlight = {}; completedUploads = {}; displays = {}; proxyVoterId = null;
   renderRoomIdentity();
   openHostMqtt();
   renderHost();
@@ -1311,6 +1420,9 @@ function startHostTimers(){
          p.lastSeen && now - p.lastSeen > 25000){
         p.connected = false; changed = true;
       }
+    });
+    Object.keys(uploadsInFlight).forEach(function(k){
+      if(now - (uploadsInFlight[k].ts || 0) > 90000) delete uploadsInFlight[k];
     });
     Object.keys(displays).forEach(function(did){
       if(now - displays[did].lastSeen > 40000){
@@ -1467,9 +1579,23 @@ function handlePlayerMessage(data){
   else if(data.type === "upload-start"){
     var total = Math.floor(Number(data.totalChunks));
     if(!PLAYER_ID_RE.test(String(data.uploadId||"")) || !(total >= 1 && total <= 200)) return;
-    uploadsInFlight[me.id + ":" + data.uploadId] =
-      { chunks:{}, got:0, total:total, era:data.era, ownerId:me.id,
-        slot:(data.slot === 2 ? 2 : 1), ts:Date.now() };
+    var upKey = me.id + ":" + data.uploadId;
+    var upSlot = normalizeSlot(data.slot);
+    if(completedUploads[upKey] != null){
+      /* 確認遺失後的重送：照片已在池中，只補回確認，不重複加入 */
+      publishToPlayer(me.id, {type:"uploaded", slot:completedUploads[upKey], uploadId:data.uploadId});
+      return;
+    }
+    var existing = uploadsInFlight[upKey];
+    if(existing && existing.total === total){
+      /* 重傳同一張：保留已收到的分塊，只補缺的 */
+      existing.era = data.era; existing.slot = upSlot; existing.ts = Date.now();
+    } else {
+      uploadsInFlight[upKey] =
+        { chunks:{}, got:0, total:total, era:data.era, ownerId:me.id,
+          slot:upSlot, ts:Date.now() };
+    }
+    renderHost();
   }
   else if(data.type === "upload-chunk"){
     var t = uploadsInFlight[me.id + ":" + data.uploadId];
@@ -1477,15 +1603,38 @@ function handlePlayerMessage(data){
     if(t && idx >= 0 && idx < t.total &&
        typeof data.data === "string" && data.data.length <= 32768 &&
        t.chunks[idx] === undefined){
-      t.chunks[idx] = data.data; t.got++;
+      t.chunks[idx] = data.data; t.got++; t.ts = Date.now();
+      if(Date.now() - lastUploadRenderAt > 800){
+        lastUploadRenderAt = Date.now(); renderHost();
+      }
     }
   }
   else if(data.type === "upload-done"){
-    var tr = uploadsInFlight[me.id + ":" + data.uploadId];
-    delete uploadsInFlight[me.id + ":" + data.uploadId];
+    var doneKey = me.id + ":" + data.uploadId;
+    if(completedUploads[doneKey] != null){
+      publishToPlayer(me.id, {type:"uploaded", slot:completedUploads[doneKey], uploadId:data.uploadId});
+      return;
+    }
+    var tr = uploadsInFlight[doneKey];
     var assembled = (tr && tr.got === tr.total) ? assembleChunks(tr) : null;
-    if(assembled) addPhoto(me.id, tr.era, assembled, me.id, tr.slot);
-    else publishToPlayer(me.id, {type:"error", message:"照片傳輸不完整，請再送一次"});
+    if(assembled){
+      if(addPhoto(me.id, tr.era, assembled, me.id, tr.slot, data.uploadId))
+        completedUploads[doneKey] = tr.slot;
+      delete uploadsInFlight[doneKey];
+    } else {
+      /* 明確回覆缺哪些分塊，玩家只補送缺的；沒有紀錄（start 遺失）則整張重傳 */
+      var missing = null;
+      if(tr){
+        missing = [];
+        for(var mi = 0; mi < tr.total; mi++)
+          if(typeof tr.chunks[mi] !== "string") missing.push(mi);
+        tr.ts = Date.now();
+      }
+      publishToPlayer(me.id, {type:"upload-nack",
+        slot: tr ? tr.slot : normalizeSlot(data.slot),
+        uploadId:data.uploadId, missing:missing});
+      renderHost();
+    }
   }
   else if(data.type === "vote"){
     if(H.phase !== "voting") return;
@@ -1499,25 +1648,27 @@ function handlePlayerMessage(data){
   }
 }
 var DATAURL_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/;
-function addPhoto(ownerId, era, dataUrl, replyPlayerId, slot){
-  slot = (slot === 2 ? 2 : 1);
+function addPhoto(ownerId, era, dataUrl, replyPlayerId, slot, uploadId){
+  slot = normalizeSlot(slot);
   if(!dataUrl || !DATAURL_RE.test(dataUrl)){
-    if(replyPlayerId) publishToPlayer(replyPlayerId, {type:"error", message:"照片格式不正確"});
+    if(replyPlayerId) publishToPlayer(replyPlayerId,
+      {type:"upload-failed", slot:slot, uploadId:uploadId, message:"照片格式不正確，換一張試試"});
     return false;
   }
-  /* 每人兩張：第 1、2 張各自獨立，換掉一張只取代該槽位，不影響另一張 */
+  /* 每人最多四張（2 必備＋2 選填）：各槽獨立，換掉一張只取代該槽位 */
   var oldIdx = H.photos.findIndex(function(p){
     return p.ownerId === ownerId && (p.slot || 1) === slot;
   });
   if(oldIdx >= 0 && H.photos[oldIdx].used){
     if(replyPlayerId) publishToPlayer(replyPlayerId,
-      {type:"error", message:"這一張已經抽過了，不能再更換"});
+      {type:"upload-failed", slot:slot, uploadId:uploadId, message:"這一張已經抽過了，不能再更換"});
     return false;
   }
   var photo = { id: uid(), ownerId: ownerId, slot: slot,
     era: normalizeEra(era), dataUrl: dataUrl, used:false };
   if(oldIdx >= 0) H.photos.splice(oldIdx,1,photo); else H.photos.push(photo);
-  if(replyPlayerId) publishToPlayer(replyPlayerId, {type:"uploaded", slot:slot});
+  /* 明確確認：玩家收到這個 ack 才顯示「主持人已收到」 */
+  if(replyPlayerId) publishToPlayer(replyPlayerId, {type:"uploaded", slot:slot, uploadId:uploadId});
   broadcast();
   return true;
 }
@@ -1526,8 +1677,15 @@ function addPhoto(ownerId, era, dataUrl, replyPlayerId, slot){
 function drawPhoto(){
   var pool = H.photos.filter(function(p){ return !p.used; });
   if(pool.length === 0){ finishGame(); return; }
-  var pick = pool[Math.floor(Math.random()*pool.length)];
+  if(!H.plannedRounds)
+    H.plannedRounds = plannedRoundsFor(H.photos.length, H.roundPct || 75);
+  if(H.round >= H.plannedRounds){ finishGame(); return; }
+  /* 避免連續兩輪同一位主人（池中還有其他主人時） */
+  var candidates = pool.filter(function(p){ return p.ownerId !== H.lastOwnerId; });
+  if(!candidates.length) candidates = pool;
+  var pick = candidates[Math.floor(Math.random()*candidates.length)];
   pick.used = true;
+  H.lastOwnerId = pick.ownerId;
   H.currentId = pick.id;
   H.votes = {};
   H.round += 1;
@@ -1568,6 +1726,45 @@ function leaderboardHTML(lb){
       '<span class="score">'+p.score+' <span class="small muted">題</span></span></div>';
   }).join("");
 }
+function renderProxyPanel(){
+  var panel = $("host-proxy-panel");
+  if(!panel) return;
+  var cur = currentPhoto();
+  if(H.phase !== "voting" || !cur){ panel.classList.add("hidden"); panel.innerHTML = ""; return; }
+  panel.classList.remove("hidden");
+  var proxies = H.players.filter(isProxyPlayer);
+  if(!proxies.length){
+    panel.innerHTML = '<h3 style="font-size:1.05rem">🙋 代投票（沒手機的人）</h3>' +
+      '<p class="small muted" style="margin:6px 0 0">目前沒有手動新增的參賽者。有人沒帶手機的話，先在左側「手動新增參賽者」加他（主持人自己想參加也可以把自己加進去），這裡就能幫他投票。</p>';
+    return;
+  }
+  if(!proxyVoterId || !proxies.some(function(p){ return p.id === proxyVoterId; }))
+    proxyVoterId = proxies[0].id;
+  var voter = hostPlayerById(proxyVoterId);
+  var voterIsOwner = voter && voter.id === cur.ownerId;
+  var myGuess = voter ? H.votes[voter.id] : null;
+  var guessPlayer = myGuess ? hostPlayerById(myGuess) : null;
+  var voterBtns = proxies.map(function(p){
+    var g = H.votes[p.id] ? hostPlayerById(H.votes[p.id]) : null;
+    var state = p.id === cur.ownerId ? "本人照片・不計分"
+      : (g ? "已投給 " + g.nickname : "尚未投票");
+    return '<button type="button" class="proxy-voter'+(p.id===proxyVoterId?" on":"")+'" data-proxy-voter="'+esc(p.id)+'">' +
+      esc(p.nickname) + ' <span class="pv-state">（'+esc(state)+'）</span></button>';
+  }).join("");
+  var options = H.players.map(function(p){
+    return '<button type="button" class="vote-btn'+(myGuess===p.id?" sel":"")+'" data-proxy-guess="'+esc(p.id)+'"' +
+      (voterIsOwner ? " disabled" : "") + '>' + esc(p.nickname) + '</button>';
+  }).join("");
+  panel.innerHTML =
+    '<h3 style="font-size:1.05rem">🙋 代投票（沒手機的人）</h3>' +
+    '<p class="small" style="margin:6px 0 0">先點要幫誰投，再點他猜的人；揭曉前都可以改。多位沒手機的人輪流點名字切換就好。</p>' +
+    '<div class="proxy-voters">' + voterBtns + '</div>' +
+    '<p style="margin:0 0 10px;font-weight:900">正在幫 <span class="kbd">' + esc(voter ? voter.nickname : "") + '</span> 投票' +
+    (voterIsOwner ? '：這輪是他的照片，本人不計分，不用投。'
+      : (guessPlayer ? '：目前投給 <span class="kbd">' + esc(guessPlayer.nickname) + '</span>，點其他名字可改。'
+                     : '：還沒投，點下面一個名字。')) + '</p>' +
+    '<div class="vote-grid">' + options + '</div>';
+}
 function renderHost(){
   if(!H) return;
   maybeConfetti("host", H.phase, H.round, false);
@@ -1576,14 +1773,38 @@ function renderHost(){
   $("host-stat-uploaded").textContent = H.photos.length;
   $("host-stat-remain").textContent = H.photos.filter(function(p){return !p.used;}).length;
   $("host-stat-round").textContent = H.round;
+  $("host-stat-planned").textContent = currentPlannedRounds();
+  /* 回合數設定只在開始前可調 */
+  var pctEl = $("host-round-pct");
+  if(pctEl){
+    if(document.activeElement !== pctEl) pctEl.value = H.roundPct || 75;
+    pctEl.disabled = H.phase !== "collecting";
+    $("host-round-pct-label").textContent = (H.roundPct || 75) + "%";
+    $("host-round-plan-text").textContent = H.phase === "collecting"
+      ? "照片池目前 " + H.photos.length + " 張，預計進行 " + currentPlannedRounds() +
+        " 回合；沒抽到的照片不會公開。預設 75% 是兼顧好玩與防刪去法的好平衡，人少時可降到 50–60%。"
+      : "本場預計 " + currentPlannedRounds() + " 回合（抽照片池的 " + (H.roundPct || 75) +
+        "%），沒抽到的照片不會公開。玩家與公播看不到總回合與剩餘張數。";
+  }
   /* 玩家清單 */
   var list = $("host-player-list");
   list.innerHTML = H.players.map(function(p){
     var cnt = H.photos.filter(function(ph){return ph.ownerId===p.id;}).length;
+    var chips = [1,2,3,4].map(function(slot){
+      var done = H.photos.some(function(ph){ return ph.ownerId===p.id && (ph.slot||1)===slot; });
+      var receiving = !done && Object.keys(uploadsInFlight).some(function(k){
+        var t = uploadsInFlight[k];
+        return t.ownerId===p.id && t.slot===slot;
+      });
+      var cls = done ? "done" : (receiving ? "receiving" : (slot>2 ? "optional" : ""));
+      var label = "第"+SLOT_WORDS[slot]+"張 " + (done ? "✓已完成" : (receiving ? "接收中…" : (slot>2 ? "選填" : "未上傳")));
+      return '<span class="slot-chip '+cls+'">'+label+'</span>';
+    }).join("");
     return '<div class="prow"><span class="dot'+(p.connected?" on":"")+'"></span>' +
-      '<span class="nm">'+esc(p.nickname)+'</span>' +
-      '<span class="up-badge'+(cnt>=2?" yes":"")+'">照片 '+cnt+' / 2</span>' +
-      '<span class="pill">'+(p.score||0)+' 分</span></div>';
+      '<span class="nm">'+esc(p.nickname)+(isProxyPlayer(p)?' <span class="tiny muted">（代投）</span>':"")+'</span>' +
+      '<span class="up-badge'+(cnt>=2?" yes":"")+'">照片 '+cnt+' 張</span>' +
+      '<span class="pill">'+(p.score||0)+' 分</span>' +
+      '<span class="slot-chips">'+chips+'</span></div>';
   }).join("");
   $("host-player-empty").style.display = H.players.length ? "none" : "block";
   /* 手動新增照片的 owner 選單 */
@@ -1597,7 +1818,10 @@ function renderHost(){
   var cur = currentPhoto();
   var title = $("host-stage-title"), hint = $("host-stage-hint");
   var votedEligible = H.players.filter(function(p){ return cur && p.id !== cur.ownerId; }).length;
-  $("host-vote-progress").textContent = "投票 " + Object.keys(H.votes).length + " / " + (cur ? votedEligible : 0);
+  var votedCount = cur
+    ? Object.keys(H.votes).filter(function(pid){ return pid !== cur.ownerId; }).length
+    : Object.keys(H.votes).length;
+  $("host-vote-progress").textContent = "投票 " + votedCount + " / " + (cur ? votedEligible : 0);
   if(H.phase === "collecting"){
     title.textContent = "等待大家上傳照片";
     $("host-stage-photo").classList.add("hidden"); $("host-stage-empty").classList.remove("hidden");
@@ -1609,7 +1833,7 @@ function renderHost(){
     var img = $("host-stage-photo"); img.classList.remove("hidden"); img.src = cur.dataUrl;
     title.textContent = H.phase === "voting" ? ("第 " + H.round + " 輪：這是誰？") : ("第 " + H.round + " 輪揭曉");
     $("host-stage-meta").innerHTML = '<span class="pill era10">'+esc(eraHint(cur.era))+'</span>' +
-      (H.phase==="voting" ? '<span class="pill">已投票 '+Object.keys(H.votes).length+' / '+votedEligible+' 人</span><span class="small muted">票數分布揭曉後才公布，避免跟風</span>' : '');
+      (H.phase==="voting" ? '<span class="pill">已投票 '+votedCount+' / '+votedEligible+' 人</span><span class="small muted">票數分布揭曉後才公布，避免跟風</span>' : '');
     if(H.phase === "revealed"){
       var owner = hostPlayerById(cur.ownerId);
       var dist = {}; Object.keys(H.votes).forEach(function(pid){ var g=H.votes[pid]; dist[g]=(dist[g]||0)+1; });
@@ -1625,7 +1849,9 @@ function renderHost(){
         '<div style="background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:16px">' +
         '<p style="margin:0 0 4px;font-size:1.25rem">答案是：<strong style="color:var(--accent)">'+esc(owner?owner.nickname:"（已離開）")+'</strong>！<span class="muted">'+esc(eraHint(cur.era).replace("提示：",""))+'</span></p>' +
         '<p style="margin:0 0 10px" class="muted">答對的人：'+(correctNames.length? correctNames.join("、") : "這輪沒有人答對")+'</p>' + bars + '</div>';
-      hint.textContent = H.photos.some(function(p){return !p.used;}) ? "還有照片沒抽完，可以繼續下一輪。" : "照片都抽完了，下一輪將直接進入最終排行。";
+      hint.textContent = (H.round < currentPlannedRounds() && H.photos.some(function(p){return !p.used;}))
+        ? "可以繼續下一輪（本場預計 " + currentPlannedRounds() + " 回合）。"
+        : "已達本場回合數，下一輪將直接進入最終排行；沒抽到的照片不會公開。";
     } else {
       $("host-reveal-box").classList.add("hidden");
       hint.textContent = "大家正在用手機投票。票數分布先保密，等你按「揭曉答案」才公布。";
@@ -1634,7 +1860,7 @@ function renderHost(){
   if(H.phase === "finished"){
     title.textContent = "🎉 遊戲結束 — 最終排行";
     $("host-stage-photo").classList.add("hidden"); $("host-stage-empty").classList.remove("hidden");
-    $("host-stage-empty").innerHTML = '<p style="font-size:1.15rem;font-weight:800;color:var(--ink);margin:0 0 6px">所有照片都猜完了！</p><p style="margin:0">看看右下方排行榜誰是冠軍，也可以往下翻回顧相簿，對照每張照片的主人。</p>';
+    $("host-stage-empty").innerHTML = '<p style="font-size:1.15rem;font-weight:800;color:var(--ink);margin:0 0 6px">本場回合結束！</p><p style="margin:0">看看右下方排行榜誰是冠軍，也可以往下翻回顧相簿（只顯示抽過的照片），對照每張照片的主人。</p>';
     $("host-stage-meta").innerHTML = ""; $("host-reveal-box").classList.add("hidden");
     hint.textContent = "想再玩一場？到左下方「危險區」重置，或直接重新整理後建立新房間。";
   }
@@ -1645,7 +1871,7 @@ function renderHost(){
   $("btn-draw").textContent = H.round === 0 ? "🎲 隨機抽一張，開始投票" : "🎲 隨機抽一張";
   $("btn-reveal").classList.toggle("hidden", H.phase!=="voting");
   $("btn-next").classList.toggle("hidden", H.phase!=="revealed");
-  $("btn-next").textContent = remain > 0 ? "下一輪 →" : "看最終排行 🏆";
+  $("btn-next").textContent = (remain > 0 && H.round < currentPlannedRounds()) ? "下一輪 →" : "看最終排行 🏆";
   $("btn-finish-early").classList.toggle("hidden", !(H.phase==="voting"||H.phase==="revealed"));
   /* 排行榜 */
   var lb = H.players.slice().sort(function(a,b){ return ((b.score||0)-(a.score||0)) || a.nickname.localeCompare(b.nickname,"zh-Hant"); });
@@ -1658,11 +1884,12 @@ function renderHost(){
   /* 相簿（結束時） */
   if(H.phase === "finished"){
     $("host-gallery-card").classList.remove("hidden");
-    $("host-gallery").innerHTML = H.photos.map(function(ph){
+    $("host-gallery").innerHTML = H.photos.filter(function(ph){ return ph.used; }).map(function(ph){
       var o = hostPlayerById(ph.ownerId);
       return '<div class="gitem"><img src="'+esc(ph.dataUrl)+'" alt="'+esc(o?o.nickname:"")+' 的老照片"><div class="cap"><strong>'+esc(o?o.nickname:"（已離開）")+'</strong><br><span class="muted">'+esc(normalizeEra(ph.era))+'</span></div></div>';
     }).join("");
   } else { $("host-gallery-card").classList.add("hidden"); }
+  renderProxyPanel();
 }
 
 /* ================= 參賽者 ================= */
@@ -1675,7 +1902,15 @@ var P = { code:null, nickname:null, playerId:null, secret:null, state:null, reco
 /* 一次嘗試要能讓雙中繼輪替補連、探測其他組合，再判定找不到房間 */
 var CONNECT_TIMEOUT_MS = 28000;
 var MAX_CONNECT_RETRIES = 2;
-var pendingPhotos = {1:null, 2:null}; // 已壓縮待送出的照片（每槽一張）
+var pendingPhotos = {1:null, 2:null, 3:null, 4:null}; // 已壓縮待送出的照片（每槽一張）
+/* 每槽獨立上傳狀態機：idle / uploading / done / failed。
+   收到主持人 ack 才算成功；逾時或收到 nack（缺分塊清單）自動重傳，最多 3 次。 */
+var uploadStates = {};
+[1,2,3,4].forEach(function(slot){
+  uploadStates[slot] = { status:"idle", retries:0, uploadId:null, era:null, timer:null };
+});
+var UPLOAD_ACK_TIMEOUT_MS = 9000;
+var UPLOAD_MAX_RETRIES = 3;
 
 function startPlayerJoin(prefillCode, prefillSecret){
   role = "player";
@@ -1945,10 +2180,37 @@ function handleHostData(data){
     return;
   }
   if(data.type === "uploaded"){
-    var slot = (data.slot === 2 ? 2 : 1);
-    toast("第" + (slot === 1 ? "一" : "二") + "張送出成功 ✓");
-    var st = $("p-upload-status-" + slot);
-    if(st) st.innerHTML = "✓ 已送出！想換的話重選這一格再送一次，只會換這一張。";
+    var slot = normalizeSlot(data.slot);
+    var ust = uploadStates[slot];
+    if(ust.uploadId && data.uploadId && data.uploadId !== ust.uploadId) return;
+    if(ust.status === "done") return;
+    clearTimeout(ust.timer); ust.timer = null;
+    ust.status = "done"; ust.retries = 0;
+    toast("第" + SLOT_WORDS[slot] + "張：主持人已收到 ✓");
+    refreshUploadUI(slot);
+    return;
+  }
+  if(data.type === "upload-nack"){
+    var nslot = normalizeSlot(data.slot);
+    var nst = uploadStates[nslot];
+    if(nst.status !== "uploading") return;
+    if(nst.uploadId && data.uploadId && data.uploadId !== nst.uploadId) return;
+    if(nst.retries >= UPLOAD_MAX_RETRIES){
+      failUpload(nslot, "主持人一直收不齊這張照片");
+      return;
+    }
+    nst.retries++;
+    setUploadStatusText(nslot, "傳送不完整，自動補傳中（第 " + nst.retries + " / " + UPLOAD_MAX_RETRIES + " 次）…");
+    if(Array.isArray(data.missing) && data.missing.length)
+      publishUpload(nslot, "missing", data.missing);
+    else
+      publishUpload(nslot, "full", null);
+    scheduleUploadTimeout(nslot);
+    return;
+  }
+  if(data.type === "upload-failed"){
+    var fslot = normalizeSlot(data.slot);
+    failUpload(fslot, data.message || "上傳失敗");
     return;
   }
   if(data.type === "state"){
@@ -1982,26 +2244,104 @@ function sendVote(guessId){
       { type:"vote", playerId:P.playerId, guessId:guessId });
   } else toast("連線中斷，正在重連…");
 }
-function sendUpload(slot){
-  slot = (slot === 2 ? 2 : 1);
-  if(!pendingPhotos[slot]){ toast("先選一張照片"); return; }
-  if(!mqttConnected || !P.code){ toast("連線中斷，正在重連…"); return; }
-  var era = segVal($("p-era-seg-" + slot));
-  var data = pendingPhotos[slot];
-  $("p-upload-status-" + slot).textContent = "傳送中…";
-  /* 分段送出，每段至多 24KB 文字，避免單一 MQTT 訊息過大被 broker 拒絕 */
-  var CHUNK = 24000;
-  var uploadId = "u-" + uid();
-  var total = Math.ceil(data.length / CHUNK);
-  mqttPublish(topicFor(P.code, "tohost"),
-    { type:"upload-start", playerId:P.playerId, uploadId:uploadId, era:era, slot:slot, totalChunks:total });
-  for(var i = 0; i < total; i++){
-    mqttPublish(topicFor(P.code, "tohost"),
-      { type:"upload-chunk", playerId:P.playerId, uploadId:uploadId,
-        index:i, data:data.slice(i*CHUNK, (i+1)*CHUNK) });
+function setUploadStatusText(slot, text){
+  var el = $("p-upload-status-" + slot);
+  if(el) el.textContent = text;
+}
+function refreshUploadUI(slot){
+  var ust = uploadStates[slot];
+  var badge = $("p-slot-state-" + slot);
+  if(badge){
+    badge.textContent =
+      ust.status === "done" ? "✓ 主持人已收到" :
+      ust.status === "uploading" ? "上傳中…" :
+      ust.status === "failed" ? "✗ 上傳失敗" :
+      (slot > 2 ? "選填未加" : "尚未送出");
+    badge.style.color = ust.status === "failed" ? "var(--bad)" : "var(--teal)";
   }
+  var retryBtn = $("btn-retry-" + slot);
+  if(retryBtn) retryBtn.classList.toggle("hidden", ust.status !== "failed");
+  var upBtn = $("btn-upload-" + slot);
+  if(upBtn){
+    upBtn.disabled = ust.status === "uploading" || !pendingPhotos[slot];
+    upBtn.textContent = ust.status === "uploading"
+      ? "傳送中，等主持人確認…"
+      : "送出第" + SLOT_WORDS[slot] + "張";
+  }
+  if(ust.status === "done")
+    setUploadStatusText(slot, "✓ 主持人已收到！想換的話重選這一格再送一次，只會換這一張。");
+}
+function failUpload(slot, reason){
+  var ust = uploadStates[slot];
+  clearTimeout(ust.timer); ust.timer = null;
+  ust.status = "failed";
+  setUploadStatusText(slot, "✗ " + (reason || "上傳失敗") + "。其他張不受影響，點下方按鈕重傳這一張就好。");
+  refreshUploadUI(slot);
+  toast("第" + SLOT_WORDS[slot] + "張上傳失敗，點「重傳」再試一次");
+}
+function publishUpload(slot, mode, indices){
+  var ust = uploadStates[slot];
+  var data = pendingPhotos[slot];
+  if(!data || !P.code) return false;
+  if(!mqttConnected) return false;
+  var CHUNK = 24000;
+  var total = Math.ceil(data.length / CHUNK);
+  if(mode === "full"){
+    mqttPublish(topicFor(P.code, "tohost"),
+      { type:"upload-start", playerId:P.playerId, uploadId:ust.uploadId,
+        era:ust.era, slot:slot, totalChunks:total });
+    indices = [];
+    for(var i = 0; i < total; i++) indices.push(i);
+  }
+  if(mode === "full" || mode === "missing"){
+    (indices || []).forEach(function(idx){
+      if(idx >= 0 && idx < total)
+        mqttPublish(topicFor(P.code, "tohost"),
+          { type:"upload-chunk", playerId:P.playerId, uploadId:ust.uploadId,
+            index:idx, data:data.slice(idx*CHUNK, (idx+1)*CHUNK) });
+    });
+  }
+  /* mode "done"：只重送完成訊號，主持人會回 ack 或缺分塊清單 */
   mqttPublish(topicFor(P.code, "tohost"),
-    { type:"upload-done", playerId:P.playerId, uploadId:uploadId });
+    { type:"upload-done", playerId:P.playerId, uploadId:ust.uploadId, slot:slot });
+  return true;
+}
+function scheduleUploadTimeout(slot){
+  var ust = uploadStates[slot];
+  clearTimeout(ust.timer);
+  ust.timer = setTimeout(function(){
+    if(ust.status !== "uploading") return;
+    if(ust.retries >= UPLOAD_MAX_RETRIES){
+      failUpload(slot, "等不到主持人確認（可能網路不穩或主持人離線）");
+      return;
+    }
+    ust.retries++;
+    setUploadStatusText(slot, "還沒收到主持人確認，自動重傳中（第 " +
+      ust.retries + " / " + UPLOAD_MAX_RETRIES + " 次）…");
+    publishUpload(slot, "done", null);
+    scheduleUploadTimeout(slot);
+  }, UPLOAD_ACK_TIMEOUT_MS);
+}
+function sendUpload(slot, reuse){
+  slot = normalizeSlot(slot);
+  var ust = uploadStates[slot];
+  if(ust.status === "uploading") return;
+  if(!pendingPhotos[slot]){ toast("先選一張照片"); return; }
+  if(!reuse || !ust.uploadId){
+    ust.uploadId = "u-" + uid();
+    ust.era = segVal($("p-era-seg-" + slot));
+    reuse = false;
+  }
+  ust.retries = 0;
+  ust.status = "uploading";
+  setUploadStatusText(slot, reuse
+    ? "重新傳送中，等主持人確認…"
+    : "傳送中，等主持人確認…（看到「主持人已收到」才算成功）");
+  refreshUploadUI(slot);
+  /* 分段送出，每段至多 24KB 文字，避免單一 MQTT 訊息過大被 broker 拒絕；
+     手動重傳先送完成訊號，主持人缺哪幾段就只補哪幾段 */
+  publishUpload(slot, reuse ? "done" : "full", null);
+  scheduleUploadTimeout(slot);
 }
 function renderPlayer(){
   var S = P.state; if(!S) return;
@@ -2012,26 +2352,29 @@ function renderPlayer(){
   if(me){ P.playerId = me.id; $("p-myscore").textContent = me.score; }
   renderSteps($("player-steps"), S.phase);
   $("p-player-count").textContent = S.players.length;
-  $("p-upload-count").textContent = S.totalPhotos;
-  [1,2].forEach(function(slot){
+  var myUploadCount = (S.myUploads || []).length;
+  [1,2,3,4].forEach(function(slot){
     var mine = (S.myUploads || []).some(function(u){ return u.slot === slot; });
-    var badge = $("p-slot-state-" + slot);
-    if(badge) badge.textContent = mine ? "✓ 已送出" : "尚未送出";
-    if(mine && !pendingPhotos[slot]){
-      var st = $("p-upload-status-" + slot);
-      if(st && !st.textContent) st.textContent = "✓ 已送出！想換的話重選這一格再送一次，只會換這一張。";
+    var ust = uploadStates[slot];
+    /* 狀態同步也是一種確認：ack 遺失但照片已在主持人那邊時標記完成
+       （上傳中不靠這個判斷，避免換照片時誤判舊照片） */
+    if(mine && (ust.status === "idle" || ust.status === "failed")){
+      clearTimeout(ust.timer); ust.timer = null;
+      ust.status = "done";
     }
+    if(!mine && ust.status === "done" && !pendingPhotos[slot]) ust.status = "idle";
+    refreshUploadUI(slot);
   });
 
   var secUpload = $("p-sec-upload"), secVote = $("p-sec-vote"), secReveal = $("p-sec-reveal"), secWait = $("p-sec-wait");
   [secUpload, secVote, secReveal, secWait].forEach(function(s){ s.classList.add("hidden"); });
 
   if(S.phase === "collecting"){
-    if(me && me.hasUploaded){ secWait.classList.remove("hidden");
-      $("p-wait-title").textContent = "已送出 " + (me.uploadCount || 1) + " / 2 張 ✓";
-      $("p-wait-text").textContent = (me.uploadCount >= 2)
-        ? "兩張都到齊了，等主持人開始抽題。在遊戲開始前想換任何一張都還來得及。"
-        : "還可以再送第二張，多一張多一次讓大家猜不到的機會！";
+    if(myUploadCount > 0){ secWait.classList.remove("hidden");
+      $("p-wait-title").textContent = "已送出 " + myUploadCount + " 張 ✓";
+      $("p-wait-text").textContent = (myUploadCount >= 2)
+        ? "必備的兩張都到齊了，等主持人開始抽題。想增加難度還可以再加第 3、4 張；遊戲開始前想換任何一張都還來得及。"
+        : "還差一張必備照片，送出第二張就完成囉！";
       secUpload.classList.remove("hidden"); }
     else secUpload.classList.remove("hidden");
   }
@@ -2042,7 +2385,7 @@ function renderPlayer(){
     $("p-owner-note").classList.toggle("hidden", !S.isMine);
     $("p-vote-area").classList.toggle("hidden", !!S.isMine);
     $("p-voted-count").textContent = S.votedCount;
-    $("p-voted-total").textContent = S.players.length;
+    $("p-voted-total").textContent = S.eligibleVoters;
     var grid = $("p-vote-grid");
     grid.innerHTML = "";
     S.players.forEach(function(p){
@@ -2076,7 +2419,7 @@ function renderPlayer(){
     secWait.classList.remove("hidden");
     var top = S.leaderboard && S.leaderboard[0];
     $("p-wait-title").textContent = "🎉 遊戲結束！";
-    $("p-wait-text").textContent = top ? ("冠軍是 " + top.nickname + "，答對 " + top.score + " 題。往下看最終排行和回顧相簿吧！") : "所有照片都猜完了，往下看最終排行。";
+    $("p-wait-text").textContent = top ? ("冠軍是 " + top.nickname + "，答對 " + top.score + " 題。往下看最終排行和回顧相簿吧！") : "本場回合結束，往下看最終排行。";
   }
   else {
     secWait.classList.remove("hidden");
@@ -2243,12 +2586,9 @@ function renderDisplay(){
   if(!S || S.phase === "collecting"){
     lobby.classList.remove("hidden");
     $("disp-count-players").textContent = S ? S.players.length : 0;
-    $("disp-count-photos").textContent = S ? S.totalPhotos : 0;
     $("disp-lobby-note").textContent = !S
       ? "正在連上主持人的房間…"
-      : (S.totalPhotos >= 2
-          ? "照片陸續到齊中，等主持人開始抽題…"
-          : "等大家上傳完成，主持人就會開始抽題…");
+      : "照片收集中（每人至少兩張，想增加難度可再加），等主持人開始抽題…";
     return;
   }
   if(S.phase === "voting" && S.current){
@@ -2284,7 +2624,7 @@ function renderDisplay(){
     var top = S.leaderboard && S.leaderboard[0];
     $("disp-champion").textContent = top
       ? "👑 本場慧眼識珠：" + top.nickname + "（答對 " + top.score + " 題）"
-      : "所有照片都猜完了！";
+      : "本場回合結束！";
     $("disp-final-lb").innerHTML = leaderboardHTML(S.leaderboard || []);
     if(S.gallery){
       $("disp-gallery").innerHTML = S.gallery.filter(function(g){
@@ -2330,27 +2670,36 @@ $("join-code").addEventListener("keydown", function(e){ if(e.key==="Enter") join
 $("join-name").addEventListener("keydown", function(e){ if(e.key==="Enter") joinGame(); });
 $("join-secret").addEventListener("keydown", function(e){ if(e.key==="Enter") joinGame(); });
 
-[1,2].forEach(function(slot){
+[1,2,3,4].forEach(function(slot){
   segWire($("p-era-seg-" + slot));
   segWire($("manual-era-seg-" + slot));
 });
 
-[1,2].forEach(function(slot){
+[1,2,3,4].forEach(function(slot){
   $("p-file-" + slot).addEventListener("change", function(){
     var f = this.files && this.files[0]; if(!f) return;
+    if(uploadStates[slot].status === "uploading"){
+      toast("第" + SLOT_WORDS[slot] + "張傳送中，等主持人確認後再換");
+      this.value = "";
+      return;
+    }
     compressImage(f, function(dataUrl){
       pendingPhotos[slot] = dataUrl;
+      var ust = uploadStates[slot];
+      clearTimeout(ust.timer); ust.timer = null;
+      ust.status = "idle"; ust.retries = 0; ust.uploadId = null; ust.era = null;
       var img = $("p-preview-" + slot); img.src = dataUrl; img.classList.remove("hidden");
       $("p-file-label-" + slot).textContent = "已選照片（點這裡可重選）";
-      $("btn-upload-" + slot).disabled = false;
-      $("p-upload-status-" + slot).textContent = "";
+      setUploadStatusText(slot, "已選好，點下方按鈕送出；看到「主持人已收到」才算成功。");
+      refreshUploadUI(slot);
     });
   });
-  $("btn-upload-" + slot).addEventListener("click", function(){ sendUpload(slot); });
+  $("btn-upload-" + slot).addEventListener("click", function(){ sendUpload(slot, false); });
+  $("btn-retry-" + slot).addEventListener("click", function(){ sendUpload(slot, true); });
 });
 
-var manualPhotos = {1:null, 2:null};
-[1,2].forEach(function(slot){
+var manualPhotos = {1:null, 2:null, 3:null, 4:null};
+[1,2,3,4].forEach(function(slot){
   $("manual-file-" + slot).addEventListener("change", function(){
     var f = this.files && this.files[0]; if(!f) return;
     compressImage(f, function(dataUrl){
@@ -2372,22 +2721,50 @@ var manualPhotos = {1:null, 2:null};
     $("manual-file-" + slot).value = "";
     $("manual-file-label-" + slot).textContent = "點這裡選照片";
     $("btn-manual-photo-" + slot).disabled = true;
-    toast("第" + (slot === 1 ? "一" : "二") + "張已加入照片池 ✓");
+    toast("第" + SLOT_WORDS[slot] + "張已加入照片池 ✓");
   });
 });
 $("btn-manual-player").addEventListener("click", function(){
   var nick = String($("manual-player-name").value||"").trim().slice(0,20);
   if(!nick){ toast("請輸入暱稱"); return; }
   if(H.players.some(function(p){ return p.nickname.toLowerCase()===nick.toLowerCase(); })){ toast("這個暱稱已經存在"); return; }
-  H.players.push({ id: uid(), nickname: nick, peerId: "manual-"+uid(), connected: false, score: 0 });
+  H.players.push({ id: uid(), nickname: nick, peerId: "manual-"+uid(), connected: false, score: 0, manual: true });
   $("manual-player-name").value = "";
-  broadcast(); toast("已新增參賽者：" + nick);
+  broadcast(); toast("已新增參賽者：" + nick + "（投票時可在代投票面板幫他投）");
 });
 
 $("btn-draw").addEventListener("click", drawPhoto);
 $("btn-reveal").addEventListener("click", reveal);
 $("btn-next").addEventListener("click", function(){
-  if(H.photos.some(function(p){return !p.used;})) drawPhoto(); else finishGame();
+  if(H.round < currentPlannedRounds() &&
+     H.photos.some(function(p){return !p.used;})) drawPhoto();
+  else finishGame();
+});
+$("host-round-pct").addEventListener("input", function(){
+  if(!H || H.phase !== "collecting") return;
+  H.roundPct = Math.min(100, Math.max(50, Number(this.value) || 75));
+  H.plannedRounds = null;
+  renderHost(); saveHost();
+});
+$("host-proxy-panel").addEventListener("click", function(e){
+  if(!H || H.phase !== "voting") return;
+  var voterBtn = e.target.closest("[data-proxy-voter]");
+  if(voterBtn){
+    proxyVoterId = voterBtn.getAttribute("data-proxy-voter");
+    renderHost();
+    return;
+  }
+  var guessBtn = e.target.closest("[data-proxy-guess]");
+  if(!guessBtn || guessBtn.disabled) return;
+  var voter = hostPlayerById(proxyVoterId);
+  var cur = currentPhoto();
+  if(!voter || !isProxyPlayer(voter) || !cur) return;
+  if(voter.id === cur.ownerId){ toast("這輪是" + voter.nickname + "的照片，本人不計分，不用投"); return; }
+  var guessId = guessBtn.getAttribute("data-proxy-guess");
+  if(!hostPlayerById(guessId)) return;
+  H.votes[voter.id] = guessId;
+  broadcast();
+  toast("已幫" + voter.nickname + "投給" + hostPlayerById(guessId).nickname);
 });
 $("btn-finish-early").addEventListener("click", finishGame);
 $("btn-reset").addEventListener("click", function(){
