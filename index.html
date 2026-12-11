@@ -230,7 +230,7 @@
       <label class="flabel" for="join-secret">加入密鑰（掃 QR Code 會自動填好；手動輸入房間碼時看主持人畫面）</label>
       <input type="text" id="join-secret" autocomplete="off" autocapitalize="characters" placeholder="例如 ABCD-EFGH-JKLM-NPQR" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">
     </div>
-    <p class="small muted" style="margin:0"><span id="join-status-dot" class="status-dot"></span><span id="join-status">尚未連線</span></p>
+    <p class="small muted" style="margin:0"><span id="join-status-dot" class="status-dot"></span><span id="join-status">尚未連線</span> <span class="tiny muted relay-label"></span></p>
     <button class="btn primary big" id="btn-join" type="button">加入遊戲</button>
     <button class="btn big hidden" id="btn-join-retry" type="button">重新加入</button>
     <p class="tiny muted" style="margin:0">暱稱在同一房間不能重複。加入後請保持這個頁面開著，斷線會自動重連。</p>
@@ -275,7 +275,7 @@
 <main id="view-host" class="wrap hidden">
   <div class="row" style="justify-content:space-between">
     <h1 class="serif" style="font-size:1.7rem">是你？是你！讓我慧眼識珠 · 主持台</h1>
-    <span class="pill"><span id="host-conn-dot" class="status-dot busy"></span><span id="host-conn-text">連線建立中…</span></span>
+    <span class="row" style="gap:8px"><span class="pill"><span id="host-conn-dot" class="status-dot busy"></span><span id="host-conn-text">連線建立中…</span></span><span class="tiny muted relay-label"></span></span>
   </div>
 
   <div class="steps" id="host-steps">
@@ -405,7 +405,7 @@
 <main id="view-player" class="wrap narrow hidden">
   <div class="row" style="justify-content:space-between">
     <h1 class="serif" style="font-size:1.45rem">是你？是你！讓我慧眼識珠</h1>
-    <span class="pill"><span id="p-conn-dot" class="status-dot busy"></span><span id="p-conn-text">連線中…</span></span>
+    <span class="row" style="gap:8px"><span class="pill"><span id="p-conn-dot" class="status-dot busy"></span><span id="p-conn-text">連線中…</span></span><span class="tiny muted relay-label"></span></span>
   </div>
   <p class="muted" style="margin:8px 0 0">房間 <span class="kbd" id="p-roomcode">------</span> · 我是 <strong id="p-myname" style="color:var(--ink)"></strong> · 我的答對數：<strong id="p-myscore" style="color:var(--ink)">0</strong></p>
 
@@ -501,6 +501,7 @@
     <span class="brand">是你？是你！讓我慧眼識珠 · 公播平台</span>
     <span class="row">
       <span class="pill"><span id="disp-conn-dot" class="status-dot busy"></span><span id="disp-conn-text">連線中…</span></span>
+      <span class="tiny muted relay-label"></span>
       <button class="btn" id="btn-fullscreen" type="button">⛶ 全螢幕</button>
     </span>
   </div>
@@ -566,70 +567,146 @@ var LS_PLAYER_KEY = "pg-player-identity-v1";
    AES-GCM 加密（金鑰由房間密鑰＋房間碼衍生，密鑰只放在 QR 連結的
    URL fragment 與主持人畫面，不經過任何伺服器），broker 只看得到
    密文與房間碼 topic。照片與遊戲狀態只存在主持人裝置的
-   localStorage，沒有任何伺服器資料庫。請勿把加入連結公開貼到網路上。 */
+   localStorage，沒有任何伺服器資料庫。請勿把加入連結公開貼到網路上。
+   中繼採雙連線：同時連 Eclipse（標準 443 埠）與 EMQX（8084 埠）兩台，
+   任一連不上或斷線逾時，就補連清單下一台（HiveMQ 8884、Mosquitto 8081），
+   保持同時有兩台可用，避免主持人與玩家落在不同中繼而互相找不到。
+   所有訊息在兩台中繼都發布、都訂閱，每則訊息帶唯一 id，收到重複 id
+   直接忽略去重。主持人、玩家、公播平台用相同清單與順序。 */
 var BROKERS = [
-  "wss://broker.emqx.io:8084/mqtt",
-  "wss://test.mosquitto.org:8081/mqtt"
+  { name:"Eclipse",   url:"wss://mqtt.eclipseprojects.io:443/mqtt" },
+  { name:"EMQX",      url:"wss://broker.emqx.io:8084/mqtt" },
+  { name:"HiveMQ",    url:"wss://broker.hivemq.com:8884/mqtt" },
+  { name:"Mosquitto", url:"wss://test.mosquitto.org:8081/mqtt" }
 ];
+var BROKER_TIMEOUT_MS = 6000;
+var RELAY_TARGET = 2;
 var TOPIC_PREFIX = "pggame-tw-v2";
 function topicFor(code, leaf){ return TOPIC_PREFIX + "/" + code + "/" + leaf; }
 
-var mqttClient = null, mqttHandlers = null, mqttBrokerIdx = 0;
-var mqttGen = 0, mqttConnected = false;
-var mqttFallbackTimer = null, mqttOfflineTimer = null;
+var mqttHandlers = null, mqttGen = 0, mqttConnected = false;
+var relaySlots = [];        /* [{idx, client, connected, attempt, fallbackTimer, offlineTimer}] */
+var mqttSubscriptions = {}; /* topic -> true，連上的每台中繼都要訂閱 */
+var seenMids = {}, seenMidCount = 0, midCounter = 0;
+var probeSlotCursor = 0, lastForceReconnectAt = 0;
+
+function connectedRelayCount(){
+  var n = 0;
+  relaySlots.forEach(function(s){ if(s.connected) n++; });
+  return n;
+}
+function renderRelayLabel(){
+  /* 連線狀態旁的小字：目前連上的中繼（可兩台），方便現場判斷 */
+  var names = [], trying = [];
+  relaySlots.forEach(function(s){
+    (s.connected ? names : trying).push(BROKERS[s.idx].name);
+  });
+  var label = names.length
+    ? "中繼：" + names.join("＋")
+    : "中繼：連線中（" + trying.join("／") + "）";
+  var els = document.querySelectorAll(".relay-label");
+  for(var i = 0; i < els.length; i++) els[i].textContent = label;
+}
+function updateMqttConnected(){
+  mqttConnected = connectedRelayCount() > 0;
+  renderRelayLabel();
+}
+function clearSlotTimers(slot){
+  clearTimeout(slot.fallbackTimer); slot.fallbackTimer = null;
+  clearTimeout(slot.offlineTimer); slot.offlineTimer = null;
+}
+function endSlotClient(slot){
+  clearSlotTimers(slot);
+  if(slot.client){ try{ slot.client.end(true); }catch(e){} }
+  slot.client = null; slot.connected = false;
+}
 function mqttEnd(){
   mqttGen++;
-  clearTimeout(mqttFallbackTimer); clearTimeout(mqttOfflineTimer);
-  if(mqttClient){ try{ mqttClient.end(true); }catch(e){} }
-  mqttClient = null; mqttConnected = false;
+  relaySlots.forEach(endSlotClient);
+  relaySlots = [];
+  mqttSubscriptions = {};
+  mqttConnected = false;
 }
-function mqttSwitchBroker(gen){
-  if(gen !== mqttGen) return;
-  mqttBrokerIdx = (mqttBrokerIdx + 1) % BROKERS.length;
-  mqttStartAttempt();
+function nextBrokerIdx(slot){
+  /* 清單下一台，且不與另一台連線重複 */
+  for(var k = 1; k < BROKERS.length; k++){
+    var cand = (slot.idx + k) % BROKERS.length;
+    var used = relaySlots.some(function(s){ return s !== slot && s.idx === cand; });
+    if(!used) return cand;
+  }
+  return slot.idx;
+}
+function rotateSlot(slot){
+  slot.idx = nextBrokerIdx(slot);
+  startSlot(slot);
 }
 function mqttConnect(handlers){
+  mqttEnd();
   mqttHandlers = handlers;
-  mqttBrokerIdx = 0;
-  mqttStartAttempt();
-}
-function mqttStartAttempt(){
   if(typeof mqtt === "undefined"){
-    if(mqttHandlers && mqttHandlers.onUnavailable) mqttHandlers.onUnavailable();
+    if(handlers.onUnavailable) handlers.onUnavailable();
     return;
   }
-  var gen = ++mqttGen;
-  clearTimeout(mqttFallbackTimer); clearTimeout(mqttOfflineTimer);
-  if(mqttClient){ try{ mqttClient.end(true); }catch(e){} }
-  mqttConnected = false;
+  for(var i = 0; i < RELAY_TARGET; i++){
+    var slot = { idx:i, client:null, connected:false, attempt:0,
+      fallbackTimer:null, offlineTimer:null };
+    relaySlots.push(slot);
+    startSlot(slot);
+  }
+  updateMqttConnected();
+}
+function startSlot(slot){
+  var gen = mqttGen;
+  var attempt = ++slot.attempt;
+  endSlotClient(slot);
+  updateMqttConnected();
   var opts = {
     clientId: "pg-" + uid() + "-" + Math.random().toString(36).slice(2, 8),
-    clean: true, reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 30
+    clean: true, reconnectPeriod: 2000, connectTimeout: BROKER_TIMEOUT_MS, keepalive: 30
   };
   if(mqttHandlers.will) opts.will = mqttHandlers.will;
   var client;
-  try{ client = mqtt.connect(BROKERS[mqttBrokerIdx], opts); }
-  catch(e){ mqttSwitchBroker(gen); return; }
-  mqttClient = client;
-  /* 第一個 broker 連不上就換下一個，不要無聲卡住 */
-  mqttFallbackTimer = setTimeout(function(){
-    if(gen === mqttGen && !mqttConnected) mqttSwitchBroker(gen);
-  }, 8500);
+  try{ client = mqtt.connect(BROKERS[slot.idx].url, opts); }
+  catch(e){
+    slot.fallbackTimer = setTimeout(function(){
+      if(gen === mqttGen && attempt === slot.attempt) rotateSlot(slot);
+    }, 1000);
+    return;
+  }
+  slot.client = client;
+  /* 這台中繼約 6 秒連不上就補連清單下一台，不要無聲卡住 */
+  slot.fallbackTimer = setTimeout(function(){
+    slot.fallbackTimer = null;
+    if(gen === mqttGen && attempt === slot.attempt && !slot.connected)
+      rotateSlot(slot);
+  }, BROKER_TIMEOUT_MS);
   client.on("connect", function(){
-    if(gen !== mqttGen) return;
-    mqttConnected = true;
-    clearTimeout(mqttFallbackTimer); clearTimeout(mqttOfflineTimer);
-    if(mqttHandlers.onConnect) mqttHandlers.onConnect();
+    if(gen !== mqttGen || attempt !== slot.attempt) return;
+    var wasAny = connectedRelayCount() > 0;
+    slot.connected = true;
+    clearSlotTimers(slot);
+    Object.keys(mqttSubscriptions).forEach(function(topic){
+      try{ client.subscribe(topic, { qos:1 }); }catch(e){}
+    });
+    updateMqttConnected();
+    /* 第一台連上走完整 onConnect；第二台（或重連回來）只通知補發同步 */
+    if(!wasAny){ if(mqttHandlers.onConnect) mqttHandlers.onConnect(); }
+    else if(mqttHandlers.onRelayConnect) mqttHandlers.onRelayConnect();
   });
   client.on("message", function(topic, payload){
-    if(gen !== mqttGen) return;
+    if(gen !== mqttGen || attempt !== slot.attempt) return;
     var text;
     try{ text = payload.toString(); }catch(e){ return; }
     messageChain = messageChain.then(function(){
       if(gen !== mqttGen) return null;
       return decryptPayload(text).then(function(data){
-        if(gen === mqttGen && mqttHandlers.onMessage)
-          mqttHandlers.onMessage(topic, data);
+        if(gen !== mqttGen) return;
+        if(data && data._mid){
+          if(seenMids[data._mid]) return; /* 另一台中繼送來的同一則，忽略 */
+          seenMids[data._mid] = Date.now();
+          if(++seenMidCount > 4000) pruneSeenMids();
+        }
+        if(mqttHandlers.onMessage) mqttHandlers.onMessage(topic, data);
       }).catch(function(){
         /* 解不開 = 不是這個房間密鑰的訊息，靜默忽略
            （主持人開房檢查 presence 時例外，見 onUndecryptable） */
@@ -639,19 +716,50 @@ function mqttStartAttempt(){
     });
   });
   function onDown(){
-    if(gen !== mqttGen) return;
-    var was = mqttConnected;
-    mqttConnected = false;
-    if(was && mqttHandlers.onDisconnect) mqttHandlers.onDisconnect();
-    clearTimeout(mqttOfflineTimer);
-    /* 同一個 broker 斷線先讓 MQTT.js 自動重連，太久沒回來就換 broker */
-    mqttOfflineTimer = setTimeout(function(){
-      if(gen === mqttGen && !mqttConnected) mqttSwitchBroker(gen);
-    }, 12000);
+    if(gen !== mqttGen || attempt !== slot.attempt) return;
+    var was = slot.connected;
+    slot.connected = false;
+    updateMqttConnected();
+    if(was && connectedRelayCount() === 0 && mqttHandlers.onDisconnect)
+      mqttHandlers.onDisconnect();
+    /* 斷線先讓 MQTT.js 對同一台自動重連（行動網路短暫跳動多半自己回來），
+       約 6 秒沒回來就補連清單下一台；計時只從第一次斷線起算 */
+    if(was && !slot.offlineTimer){
+      slot.offlineTimer = setTimeout(function(){
+        slot.offlineTimer = null;
+        if(gen === mqttGen && attempt === slot.attempt && !slot.connected)
+          rotateSlot(slot);
+      }, BROKER_TIMEOUT_MS);
+    }
   }
   client.on("close", onDown);
   client.on("offline", onDown);
-  client.on("error", function(){ /* 由 fallback / 自動重連處理，不洗版 */ });
+  client.on("error", function(){ /* 由補連 / 自動重連處理，不洗版 */ });
+}
+function pruneSeenMids(){
+  var cutoff = Date.now() - 60000;
+  Object.keys(seenMids).forEach(function(k){
+    if(seenMids[k] < cutoff) delete seenMids[k];
+  });
+  seenMidCount = Object.keys(seenMids).length;
+}
+/* 連得上中繼卻找不到主持人（主持人在另外兩台）時，輪流換一台去探，
+   另一台保持連線，總數維持兩台 */
+function mqttProbeRotate(){
+  if(relaySlots.length < RELAY_TARGET) return false;
+  if(relaySlots.some(function(s){ return !s.connected; })) return false;
+  var slot = relaySlots[probeSlotCursor % relaySlots.length];
+  probeSlotCursor++;
+  rotateSlot(slot);
+  return true;
+}
+/* 行動網路切換 / 頁面回到前景：不等逾時，立即重建兩台連線 */
+function mqttForceReconnect(){
+  if(!mqttHandlers || !relaySlots.length) return;
+  var now = Date.now();
+  if(now - lastForceReconnectAt < 3000) return;
+  lastForceReconnectAt = now;
+  relaySlots.forEach(function(slot){ startSlot(slot); });
 }
 /* ---- 端到端加密：AES-GCM 256，金鑰 = SHA-256(密鑰 + "|" + 房間碼) ----
    每則訊息用新的 12-byte 隨機 IV，payload 是 base64(iv || ciphertext)。
@@ -723,24 +831,38 @@ function decryptPayload(text){
     .then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
 }
 function mqttPublish(topic, obj, opts){
-  if(!mqttClient || !mqttConnected) return false;
+  if(!mqttConnected) return false;
   opts = opts || {};
-  var client = mqttClient;
+  /* 每則訊息帶唯一 id，兩台中繼都發布，接收端以 id 去重 */
+  var envelope = {};
+  Object.keys(obj).forEach(function(k){ envelope[k] = obj[k]; });
+  envelope._mid = uid() + "-" + (++midCounter);
   /* 加密是 async，用 promise chain 保證訊息送出順序不亂
      （upload-start -> chunk -> done、welcome -> state） */
   publishChain = publishChain.then(function(){
-    return encryptPayload(obj).then(function(payload){
-      if(client === mqttClient && mqttConnected)
-        client.publish(topic, payload,
-          { qos: opts.qos == null ? 1 : opts.qos, retain: !!opts.retain });
+    return encryptPayload(envelope).then(function(payload){
+      relaySlots.forEach(function(slot){
+        if(slot.connected && slot.client)
+          slot.client.publish(topic, payload,
+            { qos: opts.qos == null ? 1 : opts.qos, retain: !!opts.retain });
+      });
     }).catch(function(){});
   });
   return true;
 }
 function mqttSubscribe(topic, cb){
-  if(!mqttClient || !mqttConnected){ if(cb) cb(new Error("offline")); return; }
-  try{ mqttClient.subscribe(topic, { qos: 1 }, function(err){ if(cb) cb(err); }); }
-  catch(e){ if(cb) cb(e); }
+  /* 訂閱登記在傳輸層：目前連上的每台都訂，之後補連上的中繼自動補訂 */
+  mqttSubscriptions[topic] = true;
+  var targets = relaySlots.filter(function(s){ return s.connected && s.client; });
+  if(!targets.length){ if(cb) cb(new Error("offline")); return; }
+  var done = false;
+  targets.forEach(function(slot){
+    try{
+      slot.client.subscribe(topic, { qos:1 }, function(err){
+        if(cb && !done){ done = true; cb(err); }
+      });
+    }catch(e){ if(cb && !done){ done = true; cb(e); } }
+  });
 }
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
@@ -794,7 +916,8 @@ var role = null; // 'host' | 'player' | 'display'
 /* 主持人權威狀態 */
 var H = null; // {code, hostSid, phase, players:[], photos:[], currentId, votes:{}, round}
 var uploadsInFlight = {}; // "playerId:uploadId" -> {chunks:{index:data}, got, total, era, ownerId}
-var hostClaimed = false, hostCheckTimer = null, hostRegens = 0;
+var hostClaimed = false, hostEverClaimed = false;
+var hostCheckTimer = null, hostRegens = 0, hostRelayWarnTimer = null;
 var hostPresenceTimer = null, hostSeenTimer = null;
 var sentPhotoTo = {}, sentGalleryTo = {}; // 已送過的照片不重複塞進每次狀態廣播
 var displays = {}; // displayId -> {lastSeen}，公播平台不算參賽者
@@ -878,7 +1001,7 @@ function sendStateTo(targetId, asPlayerId){
 }
 function broadcast(){
   if(!H) return;
-  if(hostClaimed && mqttConnected){
+  if(hostEverClaimed && mqttConnected){
     H.players.forEach(function(p){
       if(!p.connected || String(p.peerId||"").indexOf("manual-") === 0) return;
       sendStateTo(p.id, p.id);
@@ -931,7 +1054,7 @@ function startHost(resume){
       }
     });
   } else { H = newHostState(genCode()); saveHost(); }
-  hostRegens = 0;
+  hostRegens = 0; hostEverClaimed = false;
   sentPhotoTo = {}; sentGalleryTo = {}; uploadsInFlight = {}; displays = {};
   renderRoomIdentity();
   openHostMqtt();
@@ -951,8 +1074,11 @@ function publishHostPresence(){
 }
 function claimHostRoom(){
   if(hostClaimed || !mqttConnected) return;
-  hostClaimed = true;
+  hostClaimed = true; hostEverClaimed = true;
+  clearTimeout(hostRelayWarnTimer); hostRelayWarnTimer = null;
   mqttSubscribe(topicFor(H.code, "tohost"));
+  /* 重連後立即重新發布 presence 與目前遊戲狀態，
+     玩家與公播自動接回（狀態同步不重新計分） */
   publishHostPresence();
   setDot($("host-conn-dot"), "ok");
   $("host-conn-text").textContent = "房間已開啟，可加入";
@@ -984,6 +1110,7 @@ function startHostTimers(){
 function regenHostCode(){
   if(hostRegens >= 5) return;
   hostRegens++;
+  hostEverClaimed = false;
   clearTimeout(hostCheckTimer);
   H.code = genCode(); saveHost();
   renderRoomIdentity();
@@ -994,9 +1121,17 @@ function openHostMqtt(){
   setDot($("host-conn-dot"), "busy");
   $("host-conn-text").textContent = "連線建立中…";
   var codeAtStart = H.code;
+  clearTimeout(hostRelayWarnTimer);
+  hostRelayWarnTimer = setTimeout(function(){
+    if(role === "host" && !mqttConnected){
+      setDot($("host-conn-dot"), "err");
+      $("host-conn-text").textContent = "連不上中繼伺服器，請檢查網路（持續嘗試中…）";
+    }
+  }, 8000);
   deriveKey(H.secret, H.code)
     .then(function(){
-      return encryptPayload({ online:false, ts:Date.now(), sid:H.hostSid });
+      return encryptPayload({ online:false, ts:Date.now(), sid:H.hostSid,
+        _mid: uid() + "-will" });
     })
     .then(function(willPayload){
       if(role !== "host" || !H || H.code !== codeAtStart) return;
@@ -1014,6 +1149,7 @@ function openHostMqtt(){
           /* 先看這個房間碼的 retained presence：已經有主持人在線就換碼，
              沒有（或是我自己上次的）才正式開房 */
           hostClaimed = false;
+          clearTimeout(hostRelayWarnTimer); hostRelayWarnTimer = null;
           setDot($("host-conn-dot"), "busy");
           $("host-conn-text").textContent = "連線建立中，確認房間…";
           mqttSubscribe(topicFor(H.code, "host"), function(){
@@ -1021,13 +1157,17 @@ function openHostMqtt(){
             hostCheckTimer = setTimeout(claimHostRoom, 1200);
           });
         },
+        onRelayConnect: function(){
+          /* 第二台中繼（或斷線的那台）回來：立即在兩台重發 presence 與狀態 */
+          if(hostClaimed){ publishHostPresence(); broadcast(); }
+        },
         onMessage: function(topic, data){
           if(topic === topicFor(H.code, "host")){
             /* 解得開但不是我的 sid = 另一個主持人佔用這個房間碼 */
             if(!hostClaimed && data && data.sid !== H.hostSid) regenHostCode();
             return;
           }
-          if(topic === topicFor(H.code, "tohost") && hostClaimed){
+          if(topic === topicFor(H.code, "tohost") && (hostClaimed || hostEverClaimed)){
             handlePlayerMessage(data);
           }
         },
@@ -1039,7 +1179,7 @@ function openHostMqtt(){
         onDisconnect: function(){
           hostClaimed = false;
           setDot($("host-conn-dot"), "busy");
-          $("host-conn-text").textContent = "連線中斷，自動重連中…";
+          $("host-conn-text").textContent = "連不上中繼伺服器，自動重連中…";
         }
       });
     });
@@ -1069,7 +1209,7 @@ function handlePlayerMessage(data){
     displays[did] = { lastSeen: Date.now() };
     if(data.type === "display-join" || !known){
       delete sentPhotoTo[did]; delete sentGalleryTo[did];
-      if(hostClaimed && mqttConnected) sendStateTo(did, null);
+      if(hostEverClaimed && mqttConnected) sendStateTo(did, null);
     }
     return;
   }
@@ -1182,6 +1322,7 @@ function drawPhoto(){
   broadcast();
 }
 function reveal(){
+  if(H.phase !== "voting") return; /* 重連重發狀態不會重複計分 */
   var cur = currentPhoto(); if(!cur) return;
   Object.keys(H.votes).forEach(function(pid){
     if(pid === cur.ownerId) return; /* 本人不計分 */
@@ -1310,9 +1451,12 @@ function renderHost(){
 var P = { code:null, nickname:null, playerId:null, secret:null, state:null, reconnects:0, joined:false,
   attempt:0, connectTimer:null, generation:0, connecting:false, gotState:false,
   presence:"unknown", lastPresenceAt:0, joinBlocked:false,
-  joinTimer:null, pingTimer:null, photoCache:{} };
-var CONNECT_TIMEOUT_MS = 12000;
-var MAX_CONNECT_RETRIES = 3;
+  joinTimer:null, pingTimer:null, probeTimer:null, relayWarnTimer:null,
+  everConnectedRelay:false, connectStartedAt:0, lastProbeAt:0, probeCount:0,
+  offlineSince:0, photoCache:{} };
+/* 一次嘗試要能讓雙中繼輪替補連、探測其他組合，再判定找不到房間 */
+var CONNECT_TIMEOUT_MS = 28000;
+var MAX_CONNECT_RETRIES = 2;
 var pendingPhotos = {1:null, 2:null}; // 已壓縮待送出的照片（每槽一張）
 
 function startPlayerJoin(prefillCode, prefillSecret){
@@ -1320,16 +1464,20 @@ function startPlayerJoin(prefillCode, prefillSecret){
   $("player-join-card").classList.remove("hidden");
   if(prefillCode) $("join-code").value = prefillCode;
   if(prefillSecret) $("join-secret").value = normalizeSecret(prefillSecret);
-  /* 同一支手機重回同一個房間：自動帶入上次的暱稱與密鑰 */
+  /* 同一支手機重回同一個房間（頁面被系統回收、重掃 QR）：
+     沿用上次的暱稱、密鑰與 playerId 自動重新加入，照片與分數保留 */
+  var canAutoJoin = false;
   try{
     var saved = JSON.parse(localStorage.getItem(LS_PLAYER_KEY) || "null");
     if(saved && prefillCode && saved.code === prefillCode){
       if(saved.nickname && !$("join-name").value) $("join-name").value = saved.nickname;
       if(saved.secret && !$("join-secret").value) $("join-secret").value = saved.secret;
+      canAutoJoin = !!($("join-name").value && $("join-secret").value);
     }
   }catch(e){}
   $("player-join-card").scrollIntoView({behavior:"smooth", block:"start"});
-  if(prefillCode) $("join-name").focus();
+  if(canAutoJoin){ toast("沿用上次身分重新加入…"); joinGame(); }
+  else if(prefillCode) $("join-name").focus();
 }
 function loadPlayerIdentity(code, nick, secret){
   try{
@@ -1376,10 +1524,11 @@ function setPlayerConnStatus(cls, text){
 }
 function clearConnectTimer(){
   if(P.connectTimer){ clearTimeout(P.connectTimer); P.connectTimer = null; }
+  if(P.relayWarnTimer){ clearTimeout(P.relayWarnTimer); P.relayWarnTimer = null; }
 }
 function stopPlayerTimers(){
-  clearInterval(P.joinTimer); clearInterval(P.pingTimer);
-  P.joinTimer = null; P.pingTimer = null;
+  clearInterval(P.joinTimer); clearInterval(P.pingTimer); clearInterval(P.probeTimer);
+  P.joinTimer = null; P.pingTimer = null; P.probeTimer = null;
 }
 function showManualRetry(){
   if(P.gotState){ $("btn-reconnect").classList.remove("hidden"); }
@@ -1390,7 +1539,7 @@ function publishJoin(){
     mqttPublish(topicFor(P.code, "tohost"),
       { type:"join", playerId:P.playerId, nickname:P.nickname });
 }
-/* 12 秒內沒收到主持人的 welcome / state：銷毀連線自動重試，
+/* 試完四台中繼仍沒收到主持人的 welcome / state：銷毀連線自動重試，
    次數用完才請使用者按「重新加入」，不再無聲卡在「連線中…」 */
 function retryOrFail(kind){
   clearConnectTimer();
@@ -1398,18 +1547,21 @@ function retryOrFail(kind){
   P.connecting = false;
   P.generation++; /* 讓舊連線的後續事件失效 */
   mqttEnd();
-  var notFound = P.presence !== "online";
-  var label = notFound ? "找不到這個房間" : (kind === "timeout" ? "連線逾時" : "連線中斷");
+  /* 兩種錯誤分開講：連不上中繼（自己的網路問題）vs
+     已連上中繼但找不到房間（房間碼／密鑰／主持人不在線） */
+  var label = !P.everConnectedRelay
+    ? "連不上中繼伺服器，請檢查網路"
+    : (P.presence !== "online"
+        ? "已連上中繼但找不到這個房間，請確認房間碼與主持人是否在線"
+        : (kind === "timeout" ? "連線逾時" : "連線中斷"));
   if(P.attempt < MAX_CONNECT_RETRIES){
     P.attempt++;
     setPlayerConnStatus("busy", label + "，正在重試（第 " + P.attempt + " / " + MAX_CONNECT_RETRIES + " 次）…");
     toast(label + "，正在重試…");
     setTimeout(function(){ if(role === "player" && P.code) connectToHost(); }, 900);
   } else {
-    setPlayerConnStatus("err", notFound
-      ? "找不到這個房間，確認房間碼、加入密鑰或主持人是否在線，再按「重新加入」"
-      : label + "，請確認主持人頁面開著、房間碼正確與網路正常，再按「重新加入」");
-    toast(label + "，請確認後再試一次");
+    setPlayerConnStatus("err", label + "，再按「重新加入」");
+    toast(label);
     showManualRetry();
   }
 }
@@ -1425,20 +1577,56 @@ function startPlayerTimers(){
     if(P.joined && P.lastPresenceAt && Date.now() - P.lastPresenceAt > 45000)
       setPlayerConnStatus("err", "主持人可能已離線，等待重連…");
   }, 10000);
+  P.probeTimer = setInterval(playerProbeTick, 2000);
+}
+/* 雙中繼都連上了卻找不到主持人（主持人落在另外兩台）：
+   每 12 秒輪流換一台去探，另一台保持連線，直到相遇為止 */
+function playerProbeTick(){
+  if(role !== "player" || P.joinBlocked || !mqttConnected) return;
+  var now = Date.now();
+  if(now - P.lastProbeAt < 12000) return;
+  if(!P.gotState){
+    if(P.presence !== "online" && now - P.connectStartedAt > 12000){
+      if(mqttProbeRotate()){
+        P.lastProbeAt = now;
+        setPlayerConnStatus("busy", "已連上中繼，正在尋找房間（換一台中繼試試）…");
+      }
+    }
+    return;
+  }
+  var stale = P.lastPresenceAt && now - P.lastPresenceAt > 30000;
+  var offlineLong = P.presence === "offline" && P.offlineSince &&
+    now - P.offlineSince > 10000;
+  if(!stale && !offlineLong) return;
+  if(P.probeCount >= 6){
+    setPlayerConnStatus("err", "主持人可能已離線，確認主持人頁面開著後按「重新連線」");
+    showManualRetry();
+    return;
+  }
+  if(mqttProbeRotate()){
+    P.probeCount++;
+    P.lastProbeAt = now; P.presence = "unknown"; P.offlineSince = 0;
+    setPlayerConnStatus("busy", "主持人可能換了中繼，正在尋找…");
+  }
 }
 function handlePresence(msg){
   if(!msg) return;
   if(msg.online){
     P.presence = "online";
     P.lastPresenceAt = Date.now();
+    P.offlineSince = 0; P.probeCount = 0;
     if(!P.gotState) publishJoin();
     else if(P.joined) setPlayerConnStatus("ok", "已連線");
   } else {
+    /* 雙中繼下，單台的離線通知（will / 舊 retained）不能蓋掉
+       另一台剛送來的在線狀態；主持人真的離開會由逾時判定 */
+    if(P.lastPresenceAt && Date.now() - P.lastPresenceAt < 20000) return;
     P.presence = "offline";
+    if(!P.offlineSince) P.offlineSince = Date.now();
     if(!P.gotState)
-      setPlayerConnStatus("err", "找不到這個房間，確認房間碼、加入密鑰或主持人是否在線");
+      setPlayerConnStatus("busy", "已連上中繼，正在尋找房間…");
     else
-      setPlayerConnStatus("err", "主持人已離線，等待重連…");
+      setPlayerConnStatus("busy", "主持人暫時離線，等待重連…");
   }
 }
 function connectToHost(){
@@ -1453,6 +1641,8 @@ function connectToHost(){
   var gen = ++P.generation;
   P.connecting = true;
   P.presence = "unknown";
+  P.offlineSince = 0; P.lastProbeAt = 0; P.probeCount = 0;
+  P.everConnectedRelay = false; P.connectStartedAt = Date.now();
   $("btn-join-retry").classList.add("hidden");
   $("btn-reconnect").classList.add("hidden");
   setPlayerConnStatus("busy", P.attempt > 0
@@ -1468,10 +1658,20 @@ function connectToHost(){
     },
     onConnect: function(){
       if(gen !== P.generation) return;
+      P.everConnectedRelay = true;
+      if(P.relayWarnTimer){ clearTimeout(P.relayWarnTimer); P.relayWarnTimer = null; }
       mqttSubscribe(topicFor(P.code, "toplayers"));
       mqttSubscribe(topicFor(P.code, "host"));
+      /* 沿用同一 playerId 重新加入：已上傳照片與分數保留在主持人那邊 */
       publishJoin();
       startPlayerTimers();
+      if(!P.gotState)
+        setPlayerConnStatus("busy", "已連上中繼，正在尋找房間…");
+    },
+    onRelayConnect: function(){
+      if(gen !== P.generation) return;
+      P.everConnectedRelay = true;
+      if(!P.gotState) publishJoin();
     },
     onMessage: function(topic, data){
       if(gen !== P.generation) return;
@@ -1480,12 +1680,20 @@ function connectToHost(){
     },
     onDisconnect: function(){
       if(gen !== P.generation) return;
-      /* MQTT.js 會自動重連、逾時未回會換 broker；還沒加入時由 12 秒逾時接手重試 */
-      if(P.gotState) setPlayerConnStatus("busy", "斷線了，自動重連中…");
+      /* 兩台中繼都斷了（行動網路切換等）：自動重連，逾時未回補連下一台 */
+      setPlayerConnStatus("busy", P.gotState
+        ? "斷線了，自動重連中…"
+        : "連不上中繼伺服器，請檢查網路（自動重連中…）");
     }
     });
   });
-  /* 連線 + 加入確認若 12 秒內沒完成，不要無聲卡住 */
+  /* 一台中繼都連不上時，先講清楚是自己網路的問題，不要無聲卡住 */
+  P.relayWarnTimer = setTimeout(function(){
+    P.relayWarnTimer = null;
+    if(gen === P.generation && !P.everConnectedRelay && !P.gotState)
+      setPlayerConnStatus("err", "連不上中繼伺服器，請檢查網路（持續嘗試中…）");
+  }, 8000);
+  /* 連線 + 加入確認若雙中繼輪替仍沒完成，不要無聲卡住 */
   P.connectTimer = setTimeout(function(){
     if(gen !== P.generation || P.gotState || P.joinBlocked) return;
     retryOrFail("timeout");
@@ -1529,6 +1737,7 @@ function handleHostData(data){
     clearConnectTimer(); P.connecting = false;
     P.state = data.state; P.joined = true; P.gotState = true;
     P.reconnects = 0; P.attempt = 0;
+    P.offlineSince = 0; P.probeCount = 0;
     /* 主持人只在第一次廣播帶照片本體，之後用 id 對照本機快取 */
     var S = P.state;
     if(S.current){
@@ -1671,7 +1880,9 @@ function renderPlayer(){
 
 /* ================= 公播平台（唯讀大螢幕） ================= */
 var D = { code:null, secret:null, displayId:"d-" + uid(), state:null,
-  gotState:false, joinTimer:null, pingTimer:null, photoCache:{} };
+  gotState:false, joinTimer:null, pingTimer:null, probeTimer:null,
+  relayWarnTimer:null, everConnectedRelay:false, connectStartedAt:0,
+  lastPresenceAt:0, offlineSince:0, lastProbeAt:0, photoCache:{} };
 function setDisplayConn(cls, text){
   setDot($("disp-conn-dot"), cls);
   if($("disp-conn-text")) $("disp-conn-text").textContent = text;
@@ -1685,6 +1896,8 @@ function startDisplay(code, secret){
   D.code = String(code || "").trim().toUpperCase();
   D.secret = normalizeSecret(secret);
   D.gotState = false; D.state = null; D.photoCache = {};
+  D.lastPresenceAt = 0; D.offlineSince = 0; D.lastProbeAt = 0;
+  D.everConnectedRelay = false; D.connectStartedAt = Date.now();
   $("view-home").classList.add("hidden");
   $("view-host").classList.add("hidden");
   $("view-player").classList.add("hidden");
@@ -1708,6 +1921,11 @@ function connectDisplay(){
     return;
   }
   setDisplayConn("busy", "連線中…");
+  clearTimeout(D.relayWarnTimer);
+  D.relayWarnTimer = setTimeout(function(){
+    if(role === "display" && !D.everConnectedRelay)
+      setDisplayConn("err", "連不上中繼伺服器，請檢查網路（持續嘗試中…）");
+  }, 8000);
   deriveKey(D.secret, D.code).then(function(){
     if(role !== "display") return;
     mqttConnect({
@@ -1715,28 +1933,43 @@ function connectDisplay(){
         setDisplayConn("err", "連線元件載入失敗，請檢查網路後重新整理");
       },
       onConnect: function(){
+        D.everConnectedRelay = true;
+        clearTimeout(D.relayWarnTimer); D.relayWarnTimer = null;
         mqttSubscribe(topicFor(D.code, "toplayers"));
         mqttSubscribe(topicFor(D.code, "host"));
         publishDisplayJoin();
         clearInterval(D.joinTimer); clearInterval(D.pingTimer);
+        clearInterval(D.probeTimer);
         /* 主持人還沒同步前每 3 秒重送加入；之後每 10 秒 ping 保活 */
         D.joinTimer = setInterval(function(){ if(!D.gotState) publishDisplayJoin(); }, 3000);
         D.pingTimer = setInterval(function(){
           mqttPublish(topicFor(D.code, "tohost"),
             { type:"display-ping", displayId:D.displayId });
         }, 10000);
+        D.probeTimer = setInterval(displayProbeTick, 2000);
+        if(!D.gotState) setDisplayConn("busy", "已連上中繼，正在尋找房間…");
+      },
+      onRelayConnect: function(){
+        D.everConnectedRelay = true;
+        if(!D.gotState) publishDisplayJoin();
       },
       onMessage: function(topic, data){
         if(topic === topicFor(D.code, "host")){
           if(data && data.online){
+            D.lastPresenceAt = Date.now(); D.offlineSince = 0;
             if(!D.gotState) publishDisplayJoin();
             else setDisplayConn("ok", "已連線");
           } else if(data) {
-            setDisplayConn("err", "主持人離線，等待重連…");
+            /* 單台中繼的離線通知不能蓋掉另一台的在線狀態 */
+            if(D.lastPresenceAt && Date.now() - D.lastPresenceAt < 20000) return;
+            if(!D.offlineSince) D.offlineSince = Date.now();
+            setDisplayConn("busy", D.gotState
+              ? "主持人暫時離線，等待重連…"
+              : "已連上中繼，正在尋找房間…");
           }
         } else if(topic === topicFor(D.code, "toplayers")){
           if(!data || data.type !== "state" || data.target !== D.displayId) return;
-          D.state = data.state; D.gotState = true;
+          D.state = data.state; D.gotState = true; D.offlineSince = 0;
           var S = D.state;
           if(S.current){
             if(S.current.dataUrl) D.photoCache[S.current.id] = S.current.dataUrl;
@@ -1751,10 +1984,33 @@ function connectDisplay(){
         }
       },
       onDisconnect: function(){
-        setDisplayConn("busy", "斷線了，自動重連中…");
+        setDisplayConn("busy", D.gotState
+          ? "斷線了，自動重連中…"
+          : "連不上中繼伺服器，請檢查網路（自動重連中…）");
       }
     });
   });
+}
+/* 與玩家相同：雙中繼都連上了卻找不到主持人（主持人在另外兩台），
+   每 12 秒輪流換一台去探；公播是固定螢幕，找不到就持續探測等待主持人 */
+function displayProbeTick(){
+  if(role !== "display" || !mqttConnected) return;
+  var now = Date.now();
+  if(now - D.lastProbeAt < 12000) return;
+  var hostHere = D.lastPresenceAt && now - D.lastPresenceAt < 20000;
+  if(!D.gotState){
+    if(!hostHere && now - D.connectStartedAt > 12000 && mqttProbeRotate()){
+      D.lastProbeAt = now; D.offlineSince = 0;
+      setDisplayConn("busy", "已連上中繼，正在尋找房間（換一台中繼試試）…");
+    }
+    return;
+  }
+  var stale = D.lastPresenceAt && now - D.lastPresenceAt > 30000;
+  var offlineLong = D.offlineSince && now - D.offlineSince > 10000;
+  if((stale || offlineLong) && mqttProbeRotate()){
+    D.lastProbeAt = now; D.offlineSince = 0;
+    setDisplayConn("busy", "主持人可能換了中繼，正在尋找…");
+  }
 }
 function renderDisplay(){
   var S = D.state;
@@ -1946,15 +2202,49 @@ $("btn-reconnect").addEventListener("click", function(){
   P.reconnects = 0; P.attempt = 0; P.gotState = false; P.joinBlocked = false;
   connectToHost();
 });
-/* 主持人關閉 / 重新整理頁面時先把 presence 標成離線（Last Will 是備援）；
-   從背景回來時再重新宣告在線 */
+/* 主持人關閉 / 重新整理頁面時先把 presence 標成離線（Last Will 是備援） */
 window.addEventListener("pagehide", function(){
   if(role === "host" && H && hostClaimed)
     mqttPublish(topicFor(H.code, "host"),
       { online:false, ts:Date.now(), sid:H.hostSid }, { retain:true });
 });
-window.addEventListener("pageshow", function(){
-  if(role === "host" && H && hostClaimed) publishHostPresence();
+/* 行動網路情境：網路切換（IP 改變、訊號跳動）或頁面回到前景時，
+   主動檢查連線並補發心跳，沿用原本身分與狀態自動接回 */
+var pageHiddenAt = 0;
+function resyncConnection(force){
+  if(!role) return;
+  if(force || !mqttConnected){ mqttForceReconnect(); return; }
+  if(role === "host" && H && hostClaimed){
+    publishHostPresence(); broadcast();
+  } else if(role === "player" && P.code && P.playerId && !P.joinBlocked){
+    publishJoin(); /* 同一 playerId：補發心跳並同步最新狀態，照片與分數保留 */
+  } else if(role === "display" && D.code){
+    publishDisplayJoin();
+  }
+}
+window.addEventListener("online", function(){ resyncConnection(false); });
+window.addEventListener("offline", function(){
+  if(role === "host"){
+    setDot($("host-conn-dot"), "busy");
+    $("host-conn-text").textContent = "網路中斷，等待恢復後自動重連…";
+  } else if(role === "player" && P.code){
+    setPlayerConnStatus("busy", "網路中斷，等待恢復後自動重連…");
+  } else if(role === "display"){
+    setDisplayConn("busy", "網路中斷，等待恢復後自動重連…");
+  }
+});
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "hidden"){
+    pageHiddenAt = Date.now();
+    return;
+  }
+  /* 在背景待太久，連線多半已被系統回收：直接重建雙中繼再同步 */
+  var longHidden = pageHiddenAt && Date.now() - pageHiddenAt > 45000;
+  pageHiddenAt = 0;
+  resyncConnection(longHidden);
+});
+window.addEventListener("pageshow", function(e){
+  if(e.persisted) resyncConnection(true); /* 從 bfcache 回來 */
 });
 
 /* ================= 啟動 ================= */
