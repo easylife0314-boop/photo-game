@@ -8,8 +8,8 @@
 <title>照片猜猜看互動小遊戲</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha384-3zSEDfvllQohrq0PHL1fOXJuC/jSOO34H46t6UQfobFOmxE5BpjjaIJY5F2/bMnU" crossorigin="anonymous"></script>
 <style>
   :root{
     --bg:#eef0f6; --surface:#ffffff; --surface2:#f6f7fb; --ink:#17171f; --muted:#6b6f7e;
@@ -170,6 +170,10 @@
       <label class="flabel" for="join-name">你的暱稱（大家投票時會看到這個名字）</label>
       <input type="text" id="join-name" autocomplete="off" placeholder="例如：阿哲、小美">
     </div>
+    <div>
+      <label class="flabel" for="join-secret">加入密鑰（掃 QR Code 會自動填好；手動輸入房間碼時看主持人畫面）</label>
+      <input type="text" id="join-secret" autocomplete="off" autocapitalize="characters" placeholder="例如 ABCD-EFGH-JKLM-NPQR" style="text-transform:uppercase;letter-spacing:.1em;font-weight:700">
+    </div>
     <p class="small muted" style="margin:0"><span id="join-status-dot" class="status-dot"></span><span id="join-status">尚未連線</span></p>
     <button class="btn primary big" id="btn-join" type="button">加入遊戲</button>
     <button class="btn big hidden" id="btn-join-retry" type="button">重新加入</button>
@@ -207,10 +211,12 @@
         <div class="roomcode" id="host-roomcode">------</div>
         <div><span class="qrbox" id="host-qr"></span></div>
         <div class="joinlink" id="host-joinlink"></div>
+        <p class="small" style="margin:0">加入密鑰（手動輸入房間碼的人需要）：<strong id="host-secret" style="letter-spacing:.12em"></strong></p>
+        <p class="small hidden" id="host-crypto-note" style="margin:0;color:var(--bad);font-weight:700">連線未加密（瀏覽器不支援）</p>
         <div class="row">
           <button class="btn" id="btn-copy-code" type="button">複製房間碼</button>
         </div>
-        <p class="tiny muted" style="margin:0">參賽者用手機相機掃 QR Code，或打開連結後輸入暱稱即可，不用註冊、不用登入。主持人這台裝置請不要關閉頁面。</p>
+        <p class="tiny muted" style="margin:0">參賽者用手機相機掃 QR Code（密鑰會自動帶入），或手動輸入房間碼＋加入密鑰＋暱稱即可，不用註冊、不用登入。支援加密的瀏覽器會加密傳送所有訊息。主持人這台裝置請不要關閉頁面。</p>
       </section>
 
       <section class="card flat stack" style="gap:10px">
@@ -383,15 +389,190 @@
 (function(){
 "use strict";
 /* ================= 共用工具 ================= */
-var PREFIX = "pggame-tw-v1-";
 var LS_KEY = "pg-host-state-v1";
-/* 跨網路（不同 NAT）連線需要 TURN 中繼，否則 ICE 可能無聲卡住 */
-var ICE_CONFIG = { iceServers: [
-  { urls: "stun:stun.l.google.com:19302" },
-  { urls: "turn:openrelay.metered.ca:80", username: "openrelayproject", credential: "openrelayproject" },
-  { urls: "turn:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" },
-  { urls: "turns:openrelay.metered.ca:443", username: "openrelayproject", credential: "openrelayproject" }
-]};
+var LS_PLAYER_KEY = "pg-player-identity-v1";
+/* 傳輸層：MQTT over secure WebSocket（WSS），不依賴 WebRTC / ICE，
+   跨網路、跨 NAT 都只是一條一般的加密 WebSocket 連線。
+   隱私備註：訊息經過公開 MQTT broker 轉送，但每個 payload 都以
+   AES-GCM 加密（金鑰由房間密鑰＋房間碼衍生，密鑰只放在 QR 連結的
+   URL fragment 與主持人畫面，不經過任何伺服器），broker 只看得到
+   密文與房間碼 topic。照片與遊戲狀態只存在主持人裝置的
+   localStorage，沒有任何伺服器資料庫。請勿把加入連結公開貼到網路上。 */
+var BROKERS = [
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://test.mosquitto.org:8081/mqtt"
+];
+var TOPIC_PREFIX = "pggame-tw-v2";
+function topicFor(code, leaf){ return TOPIC_PREFIX + "/" + code + "/" + leaf; }
+
+var mqttClient = null, mqttHandlers = null, mqttBrokerIdx = 0;
+var mqttGen = 0, mqttConnected = false;
+var mqttFallbackTimer = null, mqttOfflineTimer = null;
+function mqttEnd(){
+  mqttGen++;
+  clearTimeout(mqttFallbackTimer); clearTimeout(mqttOfflineTimer);
+  if(mqttClient){ try{ mqttClient.end(true); }catch(e){} }
+  mqttClient = null; mqttConnected = false;
+}
+function mqttSwitchBroker(gen){
+  if(gen !== mqttGen) return;
+  mqttBrokerIdx = (mqttBrokerIdx + 1) % BROKERS.length;
+  mqttStartAttempt();
+}
+function mqttConnect(handlers){
+  mqttHandlers = handlers;
+  mqttBrokerIdx = 0;
+  mqttStartAttempt();
+}
+function mqttStartAttempt(){
+  if(typeof mqtt === "undefined"){
+    if(mqttHandlers && mqttHandlers.onUnavailable) mqttHandlers.onUnavailable();
+    return;
+  }
+  var gen = ++mqttGen;
+  clearTimeout(mqttFallbackTimer); clearTimeout(mqttOfflineTimer);
+  if(mqttClient){ try{ mqttClient.end(true); }catch(e){} }
+  mqttConnected = false;
+  var opts = {
+    clientId: "pg-" + uid() + "-" + Math.random().toString(36).slice(2, 8),
+    clean: true, reconnectPeriod: 2000, connectTimeout: 8000, keepalive: 30
+  };
+  if(mqttHandlers.will) opts.will = mqttHandlers.will;
+  var client;
+  try{ client = mqtt.connect(BROKERS[mqttBrokerIdx], opts); }
+  catch(e){ mqttSwitchBroker(gen); return; }
+  mqttClient = client;
+  /* 第一個 broker 連不上就換下一個，不要無聲卡住 */
+  mqttFallbackTimer = setTimeout(function(){
+    if(gen === mqttGen && !mqttConnected) mqttSwitchBroker(gen);
+  }, 8500);
+  client.on("connect", function(){
+    if(gen !== mqttGen) return;
+    mqttConnected = true;
+    clearTimeout(mqttFallbackTimer); clearTimeout(mqttOfflineTimer);
+    if(mqttHandlers.onConnect) mqttHandlers.onConnect();
+  });
+  client.on("message", function(topic, payload){
+    if(gen !== mqttGen) return;
+    var text;
+    try{ text = payload.toString(); }catch(e){ return; }
+    messageChain = messageChain.then(function(){
+      if(gen !== mqttGen) return null;
+      return decryptPayload(text).then(function(data){
+        if(gen === mqttGen && mqttHandlers.onMessage)
+          mqttHandlers.onMessage(topic, data);
+      }).catch(function(){
+        /* 解不開 = 不是這個房間密鑰的訊息，靜默忽略
+           （主持人開房檢查 presence 時例外，見 onUndecryptable） */
+        if(gen === mqttGen && mqttHandlers.onUndecryptable)
+          mqttHandlers.onUndecryptable(topic);
+      });
+    });
+  });
+  function onDown(){
+    if(gen !== mqttGen) return;
+    var was = mqttConnected;
+    mqttConnected = false;
+    if(was && mqttHandlers.onDisconnect) mqttHandlers.onDisconnect();
+    clearTimeout(mqttOfflineTimer);
+    /* 同一個 broker 斷線先讓 MQTT.js 自動重連，太久沒回來就換 broker */
+    mqttOfflineTimer = setTimeout(function(){
+      if(gen === mqttGen && !mqttConnected) mqttSwitchBroker(gen);
+    }, 12000);
+  }
+  client.on("close", onDown);
+  client.on("offline", onDown);
+  client.on("error", function(){ /* 由 fallback / 自動重連處理，不洗版 */ });
+}
+/* ---- 端到端加密：AES-GCM 256，金鑰 = SHA-256(密鑰 + "|" + 房間碼) ----
+   每則訊息用新的 12-byte 隨機 IV，payload 是 base64(iv || ciphertext)。
+   WebCrypto 不可用（非安全內容）時退回明文，主持畫面會顯示提醒。 */
+var cryptoKey = null, cryptoKeyFor = "";
+var publishChain = Promise.resolve(), messageChain = Promise.resolve();
+function webCryptoAvailable(){
+  return !!(window.crypto && crypto.subtle && crypto.getRandomValues);
+}
+function genSecret(){
+  var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"; /* base32，16 字元 = 80 bits */
+  var bytes = new Uint8Array(16);
+  if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for(var i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  var out = "";
+  for(var j = 0; j < 16; j++) out += alphabet[bytes[j] % 32];
+  return out;
+}
+function normalizeSecret(v){
+  return String(v || "").toUpperCase().replace(/[\s-]/g, "");
+}
+function deriveKey(secret, code){
+  if(!webCryptoAvailable() || !secret){
+    cryptoKey = null; cryptoKeyFor = "";
+    return Promise.resolve(null);
+  }
+  var cacheKey = secret + "|" + code;
+  if(cryptoKey && cryptoKeyFor === cacheKey) return Promise.resolve(cryptoKey);
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(cacheKey))
+    .then(function(digest){
+      return crypto.subtle.importKey("raw", digest, { name:"AES-GCM" }, false,
+        ["encrypt", "decrypt"]);
+    })
+    .then(function(key){ cryptoKey = key; cryptoKeyFor = cacheKey; return key; })
+    .catch(function(){ cryptoKey = null; cryptoKeyFor = ""; return null; });
+}
+function bytesToB64(bytes){
+  var s = "";
+  for(var i = 0; i < bytes.length; i += 8192)
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+  return btoa(s);
+}
+function b64ToBytes(b64){
+  var s = atob(b64);
+  var bytes = new Uint8Array(s.length);
+  for(var i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i);
+  return bytes;
+}
+function encryptPayload(obj){
+  var text = JSON.stringify(obj);
+  if(!cryptoKey) return Promise.resolve(text);
+  var iv = new Uint8Array(12);
+  crypto.getRandomValues(iv);
+  return crypto.subtle.encrypt({ name:"AES-GCM", iv:iv }, cryptoKey,
+      new TextEncoder().encode(text))
+    .then(function(ct){
+      var out = new Uint8Array(12 + ct.byteLength);
+      out.set(iv, 0);
+      out.set(new Uint8Array(ct), 12);
+      return bytesToB64(out);
+    });
+}
+function decryptPayload(text){
+  if(!cryptoKey) return Promise.resolve(JSON.parse(text));
+  var bytes = b64ToBytes(String(text).trim());
+  if(bytes.length < 13) return Promise.reject(new Error("too short"));
+  return crypto.subtle.decrypt({ name:"AES-GCM", iv:bytes.slice(0, 12) },
+      cryptoKey, bytes.slice(12))
+    .then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
+}
+function mqttPublish(topic, obj, opts){
+  if(!mqttClient || !mqttConnected) return false;
+  opts = opts || {};
+  var client = mqttClient;
+  /* 加密是 async，用 promise chain 保證訊息送出順序不亂
+     （upload-start -> chunk -> done、welcome -> state） */
+  publishChain = publishChain.then(function(){
+    return encryptPayload(obj).then(function(payload){
+      if(client === mqttClient && mqttConnected)
+        client.publish(topic, payload,
+          { qos: opts.qos == null ? 1 : opts.qos, retain: !!opts.retain });
+    }).catch(function(){});
+  });
+  return true;
+}
+function mqttSubscribe(topic, cb){
+  if(!mqttClient || !mqttConnected){ if(cb) cb(new Error("offline")); return; }
+  try{ mqttClient.subscribe(topic, { qos: 1 }, function(err){ if(cb) cb(err); }); }
+  catch(e){ if(cb) cb(e); }
+}
 var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,9); }
@@ -427,15 +608,16 @@ function segVal(segEl){ var b = segEl.querySelector("button.on"); return b ? b.g
 
 /* ================= 狀態 ================= */
 var role = null; // 'host' | 'player'
-var peer = null;
 
 /* 主持人權威狀態 */
-var H = null; // {code, phase, players:[], photos:[], currentId, votes:{}, round, revealedInfo}
-var conns = {}; // peerId -> conn (host)
-var uploadsInFlight = {}; // transferId -> {chunks:[], total, ownerPeerId, era}
+var H = null; // {code, hostSid, phase, players:[], photos:[], currentId, votes:{}, round}
+var uploadsInFlight = {}; // "playerId:uploadId" -> {chunks:{index:data}, got, total, era, ownerId}
+var hostClaimed = false, hostCheckTimer = null, hostRegens = 0;
+var hostPresenceTimer = null, hostSeenTimer = null;
+var sentPhotoTo = {}, sentGalleryTo = {}; // 已送過的照片不重複塞進每次狀態廣播
 
 function newHostState(code){
-  return { code:code, phase:"collecting", players:[], photos:[], currentId:null, votes:{}, round:0, finished:false };
+  return { code:code, hostSid:uid(), secret:genSecret(), phase:"collecting", players:[], photos:[], currentId:null, votes:{}, round:0, finished:false };
 }
 function hostPlayerById(id){ return H.players.find(function(p){return p.id===id;}); }
 function hostPhotoById(id){ return H.photos.find(function(p){return p.id===id;}); }
@@ -491,116 +673,231 @@ function publicStateFor(playerId){
 }
 function broadcast(){
   if(!H) return;
-  H.players.forEach(function(p){
-    var c = conns[p.peerId];
-    if(c && c.open){ try{ c.send({type:"state", state: publicStateFor(p.id)}); }catch(e){} }
-  });
+  if(hostClaimed && mqttConnected){
+    H.players.forEach(function(p){
+      if(!p.connected || String(p.peerId||"").indexOf("manual-") === 0) return;
+      var state = publicStateFor(p.id);
+      /* 本輪照片只送一次，之後狀態廣播只帶照片 id，玩家端用快取補回，
+         避免每次投票都把整張照片重送給所有人塞爆 broker */
+      if(state.current){
+        if(sentPhotoTo[p.id] === state.current.id) state.current.dataUrl = null;
+        else if(state.current.dataUrl) sentPhotoTo[p.id] = state.current.id;
+      }
+      if(state.gallery){
+        if(sentGalleryTo[p.id]) state.gallery.forEach(function(g){ g.dataUrl = null; });
+        else sentGalleryTo[p.id] = true;
+      }
+      mqttPublish(topicFor(H.code, "toplayers"),
+        { type:"state", target:p.id, state:state });
+    });
+  }
   renderHost();
   saveHost();
 }
 
 /* ================= 主持人 ================= */
+function renderRoomIdentity(){
+  $("host-roomcode").textContent = H.code;
+  var link = joinLink(H.code);
+  $("host-joinlink").textContent = link;
+  $("host-qr").innerHTML = "";
+  try{ new QRCode($("host-qr"), { text: link, width:168, height:168, correctLevel: QRCode.CorrectLevel.M }); }
+  catch(e){ $("host-qr").innerHTML = '<span class="small muted">QR 產生失敗，請大家手動輸入房間碼＋加入密鑰</span>'; }
+  $("host-secret").textContent = H.secret.replace(/(.{4})(?=.)/g, "$1-");
+  $("host-crypto-note").classList.toggle("hidden", webCryptoAvailable());
+}
 function startHost(resume){
   role = "host";
   $("view-home").classList.add("hidden");
   $("view-player").classList.add("hidden");
   $("view-host").classList.remove("hidden");
-  if(resume){ H = resume; H.players.forEach(function(p){ p.connected=false; }); if(H.phase==="voting"){ /* 恢復時回到收集後待抽狀態較安全 */ } }
-  else { H = newHostState(genCode()); saveHost(); }
-  conns = {};
-  $("host-roomcode").textContent = H.code;
-  var link = joinLink(H.code);
-  $("host-joinlink").textContent = link;
-  $("host-qr").innerHTML = "";
-  try{ new QRCode($("host-qr"), { text: link, width:168, height:168, correctLevel: QRCode.CorrectLevel.M }); }catch(e){ $("host-qr").innerHTML = '<span class="small muted">QR 產生失敗，請大家手動輸入房間碼</span>'; }
-  openHostPeer();
+  if(resume){
+    H = resume;
+    if(!H.hostSid) H.hostSid = uid();
+    if(!H.secret) H.secret = genSecret();
+    H.players.forEach(function(p){ p.connected = false; });
+  } else { H = newHostState(genCode()); saveHost(); }
+  hostRegens = 0;
+  sentPhotoTo = {}; sentGalleryTo = {}; uploadsInFlight = {};
+  renderRoomIdentity();
+  openHostMqtt();
   renderHost();
 }
 function joinLink(code){
   var base = location.href.split("?")[0].split("#")[0];
-  return base + "?room=" + encodeURIComponent(code) + "&role=player";
+  /* 密鑰放在 URL fragment：fragment 不會送到任何伺服器，只在玩家手機上讀取 */
+  return base + "?room=" + encodeURIComponent(code) + "&role=player#k=" +
+    encodeURIComponent(H.secret);
 }
-function openHostPeer(){
-  if(typeof Peer === "undefined"){
-    setDot($("host-conn-dot"), "err"); $("host-conn-text").textContent = "連線元件載入失敗，請檢查網路後重新整理";
-    return;
-  }
-  setDot($("host-conn-dot"), "busy"); $("host-conn-text").textContent = "連線建立中…";
-  if(peer){ try{ peer.destroy(); }catch(e){} }
-  peer = new Peer(PREFIX + H.code, { debug: 0, config: ICE_CONFIG });
-  peer.on("open", function(){
-    setDot($("host-conn-dot"), "ok"); $("host-conn-text").textContent = "房間已開啟，可加入";
-    broadcast();
-  });
-  peer.on("connection", function(conn){
-    conn.on("open", function(){ conns[conn.peer] = conn; });
-    conn.on("data", function(data){ handlePlayerData(conn, data); });
-    conn.on("close", function(){
-      delete conns[conn.peer];
-      var p = H.players.find(function(x){return x.peerId===conn.peer;});
-      if(p){ p.connected = false; broadcast(); }
+function publishHostPresence(){
+  if(H) mqttPublish(topicFor(H.code, "host"),
+    { online:true, ts:Date.now(), sid:H.hostSid }, { retain:true });
+}
+function claimHostRoom(){
+  if(hostClaimed || !mqttConnected) return;
+  hostClaimed = true;
+  mqttSubscribe(topicFor(H.code, "tohost"));
+  publishHostPresence();
+  setDot($("host-conn-dot"), "ok");
+  $("host-conn-text").textContent = "房間已開啟，可加入";
+  broadcast();
+}
+function startHostTimers(){
+  clearInterval(hostPresenceTimer); clearInterval(hostSeenTimer);
+  hostPresenceTimer = setInterval(function(){
+    if(role === "host" && hostClaimed) publishHostPresence();
+  }, 15000);
+  /* 玩家每 ~10 秒 ping；超過 ~25 秒沒消息就標記離線 */
+  hostSeenTimer = setInterval(function(){
+    if(role !== "host" || !H) return;
+    var now = Date.now(), changed = false;
+    H.players.forEach(function(p){
+      if(p.connected && String(p.peerId||"").indexOf("manual-") !== 0 &&
+         p.lastSeen && now - p.lastSeen > 25000){
+        p.connected = false; changed = true;
+      }
     });
-    conn.on("error", function(){});
-  });
-  peer.on("disconnected", function(){
-    setDot($("host-conn-dot"), "busy"); $("host-conn-text").textContent = "連線中斷，自動重連中…";
-    try{ peer.reconnect(); }catch(e){}
-  });
-  peer.on("error", function(err){
-    if(err.type === "unavailable-id"){
-      /* 房間碼撞到舊連線：換一個新碼 */
-      H.code = genCode(); saveHost();
-      $("host-roomcode").textContent = H.code;
-      var link = joinLink(H.code);
-      $("host-joinlink").textContent = link;
-      $("host-qr").innerHTML = "";
-      try{ new QRCode($("host-qr"), { text: link, width:168, height:168, correctLevel: QRCode.CorrectLevel.M }); }catch(e){}
-      openHostPeer();
-    } else {
-      setDot($("host-conn-dot"), "err"); $("host-conn-text").textContent = "連線異常：" + err.type;
-    }
-  });
+    if(changed) broadcast();
+  }, 5000);
 }
-function sendTo(conn, msg){ try{ conn.send(msg); }catch(e){} }
+function regenHostCode(){
+  if(hostRegens >= 5) return;
+  hostRegens++;
+  clearTimeout(hostCheckTimer);
+  H.code = genCode(); saveHost();
+  renderRoomIdentity();
+  openHostMqtt();
+}
+function openHostMqtt(){
+  hostClaimed = false;
+  setDot($("host-conn-dot"), "busy");
+  $("host-conn-text").textContent = "連線建立中…";
+  var codeAtStart = H.code;
+  deriveKey(H.secret, H.code)
+    .then(function(){
+      return encryptPayload({ online:false, ts:Date.now(), sid:H.hostSid });
+    })
+    .then(function(willPayload){
+      if(role !== "host" || !H || H.code !== codeAtStart) return;
+      mqttConnect({
+        will: {
+          topic: topicFor(H.code, "host"),
+          payload: willPayload,
+          qos: 1, retain: true
+        },
+        onUnavailable: function(){
+          setDot($("host-conn-dot"), "err");
+          $("host-conn-text").textContent = "連線元件載入失敗，請檢查網路後重新整理";
+        },
+        onConnect: function(){
+          /* 先看這個房間碼的 retained presence：已經有主持人在線就換碼，
+             沒有（或是我自己上次的）才正式開房 */
+          hostClaimed = false;
+          setDot($("host-conn-dot"), "busy");
+          $("host-conn-text").textContent = "連線建立中，確認房間…";
+          mqttSubscribe(topicFor(H.code, "host"), function(){
+            clearTimeout(hostCheckTimer);
+            hostCheckTimer = setTimeout(claimHostRoom, 1200);
+          });
+        },
+        onMessage: function(topic, data){
+          if(topic === topicFor(H.code, "host")){
+            /* 解得開但不是我的 sid = 另一個主持人佔用這個房間碼 */
+            if(!hostClaimed && data && data.sid !== H.hostSid) regenHostCode();
+            return;
+          }
+          if(topic === topicFor(H.code, "tohost") && hostClaimed){
+            handlePlayerMessage(data);
+          }
+        },
+        onUndecryptable: function(topic){
+          /* presence topic 上有解不開的 retained 訊息 =
+             別的主持人（不同密鑰）佔用這個房間碼，換一個碼 */
+          if(topic === topicFor(H.code, "host") && !hostClaimed) regenHostCode();
+        },
+        onDisconnect: function(){
+          hostClaimed = false;
+          setDot($("host-conn-dot"), "busy");
+          $("host-conn-text").textContent = "連線中斷，自動重連中…";
+        }
+      });
+    });
+  startHostTimers();
+}
+function publishToPlayer(playerId, msg){
+  msg.target = playerId;
+  mqttPublish(topicFor(H.code, "toplayers"), msg);
+}
 
-function handlePlayerData(conn, data){
-  if(!data || !data.type) return;
+var PLAYER_ID_RE = /^[A-Za-z0-9_-]{4,80}$/;
+function assembleChunks(tr){
+  var parts = [];
+  for(var i = 0; i < tr.total; i++){
+    if(typeof tr.chunks[i] !== "string") return null;
+    parts.push(tr.chunks[i]);
+  }
+  return parts.join("");
+}
+function handlePlayerMessage(data){
+  if(!data || !data.type || !PLAYER_ID_RE.test(String(data.playerId||""))) return;
+  var playerId = String(data.playerId);
   if(data.type === "join"){
     var nick = String(data.nickname||"").trim().slice(0,20);
-    if(!nick){ sendTo(conn, {type:"error", message:"暱稱不能空白"}); return; }
-    var existing = H.players.find(function(p){ return p.nickname.toLowerCase() === nick.toLowerCase(); });
-    if(existing && existing.peerId !== conn.peer && existing.connected){
-      sendTo(conn, {type:"error", message:"這個暱稱已經有人用了，換一個試試"}); return;
+    if(!nick){ publishToPlayer(playerId, {type:"error", message:"暱稱不能空白"}); return; }
+    var byId = hostPlayerById(playerId);
+    var byNick = H.players.find(function(p){ return p.nickname.toLowerCase() === nick.toLowerCase(); });
+    if(byNick && byNick.id !== playerId && byNick.connected &&
+       byNick.lastSeen && Date.now() - byNick.lastSeen < 25000){
+      publishToPlayer(playerId, {type:"error", message:"這個暱稱已經有人用了，換一個試試"});
+      return;
     }
-    var player = existing;
+    /* 同 playerId 重連、或同暱稱離線後回來（含主持人手動新增的人）：
+       沿用原紀錄，照片與分數都保留 */
+    var player = byId || byNick;
     if(!player){
-      player = { id: uid(), nickname: nick, peerId: conn.peer, connected: true, score: 0 };
+      player = { id: playerId, nickname: nick, peerId: "mqtt-" + playerId,
+                 connected: true, score: 0, lastSeen: Date.now() };
       H.players.push(player);
     } else {
-      player.peerId = conn.peer; player.connected = true;
+      player.peerId = "mqtt-" + playerId;
+      player.connected = true;
+      player.lastSeen = Date.now();
     }
-    conns[conn.peer] = conn;
-    sendTo(conn, {type:"welcome", playerId: player.id});
+    delete sentPhotoTo[player.id];
+    delete sentGalleryTo[player.id];
+    publishToPlayer(playerId, { type:"welcome", playerId: player.id });
     broadcast();
     return;
   }
-  var me = H.players.find(function(p){ return p.peerId === conn.peer; });
+  var me = hostPlayerById(playerId);
   if(!me) return;
-  if(data.type === "upload"){
-    addPhoto(me.id, data.era, data.dataUrl, conn);
+  var wasConnected = me.connected;
+  me.lastSeen = Date.now();
+  me.connected = true;
+  if(data.type === "ping"){
+    if(!wasConnected) broadcast();
   }
   else if(data.type === "upload-start"){
-    uploadsInFlight[data.transferId] = { chunks: new Array(data.total), got:0, total:data.total, ownerId: me.id, era: data.era };
+    var total = Math.floor(Number(data.totalChunks));
+    if(!PLAYER_ID_RE.test(String(data.uploadId||"")) || !(total >= 1 && total <= 200)) return;
+    uploadsInFlight[me.id + ":" + data.uploadId] =
+      { chunks:{}, got:0, total:total, era:data.era, ownerId:me.id, ts:Date.now() };
   }
   else if(data.type === "upload-chunk"){
-    var t = uploadsInFlight[data.transferId];
-    if(t && t.chunks[data.index] === undefined){ t.chunks[data.index] = data.data; t.got++; }
+    var t = uploadsInFlight[me.id + ":" + data.uploadId];
+    var idx = Math.floor(Number(data.index));
+    if(t && idx >= 0 && idx < t.total &&
+       typeof data.data === "string" && data.data.length <= 32768 &&
+       t.chunks[idx] === undefined){
+      t.chunks[idx] = data.data; t.got++;
+    }
   }
-  else if(data.type === "upload-end"){
-    var tr = uploadsInFlight[data.transferId];
-    delete uploadsInFlight[data.transferId];
-    if(tr && tr.got === tr.total){ addPhoto(me.id, tr.era, tr.chunks.join(""), conn); }
-    else sendTo(conn, {type:"error", message:"照片傳輸不完整，請再送一次"});
+  else if(data.type === "upload-done"){
+    var tr = uploadsInFlight[me.id + ":" + data.uploadId];
+    delete uploadsInFlight[me.id + ":" + data.uploadId];
+    var assembled = (tr && tr.got === tr.total) ? assembleChunks(tr) : null;
+    if(assembled) addPhoto(me.id, tr.era, assembled, me.id);
+    else publishToPlayer(me.id, {type:"error", message:"照片傳輸不完整，請再送一次"});
   }
   else if(data.type === "vote"){
     if(H.phase !== "voting") return;
@@ -614,13 +911,16 @@ function handlePlayerData(conn, data){
   }
 }
 var DATAURL_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=\s]+$/;
-function addPhoto(ownerId, era, dataUrl, conn){
-  if(!dataUrl || !DATAURL_RE.test(dataUrl)){ if(conn) sendTo(conn,{type:"error",message:"照片格式不正確"}); return; }
+function addPhoto(ownerId, era, dataUrl, replyPlayerId){
+  if(!dataUrl || !DATAURL_RE.test(dataUrl)){
+    if(replyPlayerId) publishToPlayer(replyPlayerId, {type:"error", message:"照片格式不正確"});
+    return;
+  }
   /* 一人一張：重新上傳就取代舊的（尚未抽出的） */
   var oldIdx = H.photos.findIndex(function(p){ return p.ownerId===ownerId && !p.used; });
   var photo = { id: uid(), ownerId: ownerId, era: (era==="20年前"?"20年前":"10年前"), dataUrl: dataUrl, used:false };
   if(oldIdx >= 0) H.photos.splice(oldIdx,1,photo); else H.photos.push(photo);
-  if(conn) sendTo(conn, {type:"uploaded"});
+  if(replyPlayerId) publishToPlayer(replyPlayerId, {type:"uploaded"});
   broadcast();
 }
 
@@ -762,25 +1062,63 @@ function renderHost(){
 }
 
 /* ================= 參賽者 ================= */
-var P = { code:null, nickname:null, playerId:null, state:null, conn:null, reconnects:0, joined:false,
-  attempt:0, connectTimer:null, generation:0, connecting:false, reconnectScheduled:false };
+var P = { code:null, nickname:null, playerId:null, secret:null, state:null, reconnects:0, joined:false,
+  attempt:0, connectTimer:null, generation:0, connecting:false, gotState:false,
+  presence:"unknown", lastPresenceAt:0, joinBlocked:false,
+  joinTimer:null, pingTimer:null, photoCache:{} };
 var CONNECT_TIMEOUT_MS = 12000;
 var MAX_CONNECT_RETRIES = 3;
 var pendingPhotoData = null; // 已壓縮待送出的照片
 
-function startPlayerJoin(prefillCode){
+function startPlayerJoin(prefillCode, prefillSecret){
   role = "player";
   $("player-join-card").classList.remove("hidden");
   if(prefillCode) $("join-code").value = prefillCode;
+  if(prefillSecret) $("join-secret").value = normalizeSecret(prefillSecret);
+  /* 同一支手機重回同一個房間：自動帶入上次的暱稱與密鑰 */
+  try{
+    var saved = JSON.parse(localStorage.getItem(LS_PLAYER_KEY) || "null");
+    if(saved && prefillCode && saved.code === prefillCode){
+      if(saved.nickname && !$("join-name").value) $("join-name").value = saved.nickname;
+      if(saved.secret && !$("join-secret").value) $("join-secret").value = saved.secret;
+    }
+  }catch(e){}
   $("player-join-card").scrollIntoView({behavior:"smooth", block:"start"});
   if(prefillCode) $("join-name").focus();
+}
+function loadPlayerIdentity(code, nick, secret){
+  try{
+    var raw = localStorage.getItem(LS_PLAYER_KEY);
+    var saved = raw ? JSON.parse(raw) : null;
+    if(saved && saved.code === code && saved.nickname === nick && saved.playerId){
+      savePlayerIdentityFields(saved.playerId, nick, code, secret);
+      return saved.playerId;
+    }
+  }catch(e){}
+  var id = "p-" + uid();
+  savePlayerIdentityFields(id, nick, code, secret);
+  return id;
+}
+function savePlayerIdentityFields(playerId, nick, code, secret){
+  try{ localStorage.setItem(LS_PLAYER_KEY, JSON.stringify(
+    { playerId:playerId, nickname:nick, code:code, secret:secret })); }catch(e){}
+}
+function savePlayerIdentity(){
+  savePlayerIdentityFields(P.playerId, P.nickname, P.code, P.secret);
 }
 function joinGame(){
   var code = String($("join-code").value||"").trim().toUpperCase();
   var nick = String($("join-name").value||"").trim().slice(0,20);
+  var secret = normalizeSecret($("join-secret").value);
   if(code.length < 4){ toast("請輸入主持人給的房間碼"); return; }
   if(!nick){ toast("請先輸入暱稱"); return; }
-  P.code = code; P.nickname = nick; P.reconnects = 0; P.attempt = 0; P.joined = false;
+  if(webCryptoAvailable() && secret.length < 8){
+    toast("請輸入主持人畫面上的加入密鑰（掃 QR Code 會自動帶入）"); return;
+  }
+  P.code = code; P.nickname = nick; P.secret = secret;
+  P.playerId = loadPlayerIdentity(code, nick, secret);
+  P.reconnects = 0; P.attempt = 0; P.joined = false; P.gotState = false;
+  P.joinBlocked = false;
   $("btn-join-retry").classList.add("hidden");
   connectToHost();
 }
@@ -791,98 +1129,166 @@ function setPlayerConnStatus(cls, text){
 function clearConnectTimer(){
   if(P.connectTimer){ clearTimeout(P.connectTimer); P.connectTimer = null; }
 }
+function stopPlayerTimers(){
+  clearInterval(P.joinTimer); clearInterval(P.pingTimer);
+  P.joinTimer = null; P.pingTimer = null;
+}
 function showManualRetry(){
-  if(P.joined){ $("btn-reconnect").classList.remove("hidden"); }
+  if(P.gotState){ $("btn-reconnect").classList.remove("hidden"); }
   else { $("btn-join-retry").classList.remove("hidden"); }
 }
-/* 連線未在時限內建立（或建立前就斷掉）：銷毀舊 peer、自動重試，次數用完才請使用者手動重試 */
+function publishJoin(){
+  if(P.code && P.playerId && !P.joinBlocked)
+    mqttPublish(topicFor(P.code, "tohost"),
+      { type:"join", playerId:P.playerId, nickname:P.nickname });
+}
+/* 12 秒內沒收到主持人的 welcome / state：銷毀連線自動重試，
+   次數用完才請使用者按「重新加入」，不再無聲卡在「連線中…」 */
 function retryOrFail(kind){
   clearConnectTimer();
+  stopPlayerTimers();
   P.connecting = false;
-  P.generation++; /* 讓舊 peer / conn 的後續事件失效 */
-  if(peer){ try{ peer.destroy(); }catch(e){} peer = null; }
-  P.conn = null;
-  var label = kind === "timeout" ? "連線逾時" : "連線中斷";
+  P.generation++; /* 讓舊連線的後續事件失效 */
+  mqttEnd();
+  var notFound = P.presence !== "online";
+  var label = notFound ? "找不到這個房間" : (kind === "timeout" ? "連線逾時" : "連線中斷");
   if(P.attempt < MAX_CONNECT_RETRIES){
     P.attempt++;
     setPlayerConnStatus("busy", label + "，正在重試（第 " + P.attempt + " / " + MAX_CONNECT_RETRIES + " 次）…");
     toast(label + "，正在重試…");
     setTimeout(function(){ if(role === "player" && P.code) connectToHost(); }, 900);
   } else {
-    setPlayerConnStatus("err", label + "，請確認主持人頁面開著、房間碼正確與網路正常，再按「" + (P.joined ? "重新連線" : "重新加入") + "」");
+    setPlayerConnStatus("err", notFound
+      ? "找不到這個房間，確認房間碼、加入密鑰或主持人是否在線，再按「重新加入」"
+      : label + "，請確認主持人頁面開著、房間碼正確與網路正常，再按「重新加入」");
     toast(label + "，請確認後再試一次");
     showManualRetry();
   }
 }
+function startPlayerTimers(){
+  stopPlayerTimers();
+  /* 主持人還沒同步狀態前，每 3 秒重送 join（主持人可能比我晚開房） */
+  P.joinTimer = setInterval(function(){
+    if(!P.gotState) publishJoin();
+  }, 3000);
+  P.pingTimer = setInterval(function(){
+    if(P.gotState && P.code && P.playerId)
+      mqttPublish(topicFor(P.code, "tohost"), { type:"ping", playerId:P.playerId });
+    if(P.joined && P.lastPresenceAt && Date.now() - P.lastPresenceAt > 45000)
+      setPlayerConnStatus("err", "主持人可能已離線，等待重連…");
+  }, 10000);
+}
+function handlePresence(msg){
+  if(!msg) return;
+  if(msg.online){
+    P.presence = "online";
+    P.lastPresenceAt = Date.now();
+    if(!P.gotState) publishJoin();
+    else if(P.joined) setPlayerConnStatus("ok", "已連線");
+  } else {
+    P.presence = "offline";
+    if(!P.gotState)
+      setPlayerConnStatus("err", "找不到這個房間，確認房間碼、加入密鑰或主持人是否在線");
+    else
+      setPlayerConnStatus("err", "主持人已離線，等待重連…");
+  }
+}
 function connectToHost(){
-  if(typeof Peer === "undefined"){
+  if(typeof mqtt === "undefined"){
     setPlayerConnStatus("err", "連線元件載入失敗，請檢查網路後重新整理");
     toast("連線元件載入失敗，請檢查網路後重新整理頁面");
     showManualRetry();
     return;
   }
   clearConnectTimer();
+  stopPlayerTimers();
   var gen = ++P.generation;
   P.connecting = true;
+  P.presence = "unknown";
   $("btn-join-retry").classList.add("hidden");
   $("btn-reconnect").classList.add("hidden");
   setPlayerConnStatus("busy", P.attempt > 0
     ? "連線逾時，正在重試（第 " + P.attempt + " / " + MAX_CONNECT_RETRIES + " 次）…"
     : "連線中…");
-  if(peer){ try{ peer.destroy(); }catch(e){} }
-  peer = new Peer({ debug: 0, config: ICE_CONFIG });
-  var myPeer = peer;
-  /* 資料連線若 12 秒內沒有真正連上主持人（收到 state），不要無聲卡在「連線中…」 */
+  deriveKey(P.secret, P.code).then(function(){
+    if(gen !== P.generation) return;
+    mqttConnect({
+    onUnavailable: function(){
+      if(gen !== P.generation) return;
+      setPlayerConnStatus("err", "連線元件載入失敗，請檢查網路後重新整理");
+      showManualRetry();
+    },
+    onConnect: function(){
+      if(gen !== P.generation) return;
+      mqttSubscribe(topicFor(P.code, "toplayers"));
+      mqttSubscribe(topicFor(P.code, "host"));
+      publishJoin();
+      startPlayerTimers();
+    },
+    onMessage: function(topic, data){
+      if(gen !== P.generation) return;
+      if(topic === topicFor(P.code, "host")) handlePresence(data);
+      else if(topic === topicFor(P.code, "toplayers")) handleHostData(data);
+    },
+    onDisconnect: function(){
+      if(gen !== P.generation) return;
+      /* MQTT.js 會自動重連、逾時未回會換 broker；還沒加入時由 12 秒逾時接手重試 */
+      if(P.gotState) setPlayerConnStatus("busy", "斷線了，自動重連中…");
+    }
+    });
+  });
+  /* 連線 + 加入確認若 12 秒內沒完成，不要無聲卡住 */
   P.connectTimer = setTimeout(function(){
-    if(gen !== P.generation || !P.connecting) return;
+    if(gen !== P.generation || P.gotState || P.joinBlocked) return;
     retryOrFail("timeout");
   }, CONNECT_TIMEOUT_MS);
-  myPeer.on("open", function(){
-    if(gen !== P.generation) return;
-    var conn = myPeer.connect(PREFIX + P.code, { reliable: true, metadata: { nickname: P.nickname } });
-    P.conn = conn;
-    conn.on("open", function(){ if(gen === P.generation) conn.send({ type:"join", nickname: P.nickname }); });
-    conn.on("data", function(data){ if(gen === P.generation) handleHostData(data); });
-    conn.on("close", function(){ if(gen === P.generation) onPlayerDisconnected(); });
-    conn.on("error", function(){ if(gen === P.generation) onPlayerDisconnected(); });
-  });
-  myPeer.on("error", function(err){
-    if(gen !== P.generation) return;
-    if(err.type === "peer-unavailable"){
-      clearConnectTimer(); P.connecting = false;
-      setPlayerConnStatus("err", "找不到這個房間，確認房間碼或主持人是否在線");
-      toast("找不到房間：確認房間碼，主持人頁面要保持開啟");
-      if(P.joined) scheduleReconnect(); else showManualRetry();
-    } else if(P.connecting){ retryOrFail("closed"); }
-    else if(P.joined){ scheduleReconnect(); }
-  });
-}
-function scheduleReconnect(){
-  clearConnectTimer(); P.connecting = false;
-  if(P.reconnectScheduled) return;
-  if(P.reconnects >= 6){
-    setPlayerConnStatus("err", "連線中斷，請按「重新連線」再試");
-    $("btn-reconnect").classList.remove("hidden"); return;
-  }
-  P.reconnects++;
-  P.reconnectScheduled = true;
-  setPlayerConnStatus("busy", "斷線了，自動重連中（" + P.reconnects + "）…");
-  setTimeout(function(){ P.reconnectScheduled = false; if(role==="player" && P.code){ P.attempt = 0; connectToHost(); } }, 1800 * P.reconnects);
-}
-function onPlayerDisconnected(){
-  if(P.connecting){ retryOrFail("closed"); return; }
-  if(!P.joined) return;
-  setPlayerConnStatus("err", "已斷線");
-  scheduleReconnect();
 }
 function handleHostData(data){
   if(!data) return;
-  if(data.type === "error"){ clearConnectTimer(); P.connecting = false; toast(data.message || "發生錯誤"); setDot($("join-status-dot"), "err"); if($("join-status")) $("join-status").textContent = data.message||""; if(!P.joined) showManualRetry(); return; }
-  if(data.type === "welcome"){ P.playerId = data.playerId; return; }
-  if(data.type === "uploaded"){ toast("照片送出成功 ✓"); $("p-upload-status").innerHTML = "✓ 已送出！可以重選照片再送一次來更換。"; return; }
+  if(data.target && data.target !== "all" && data.target !== P.playerId) return;
+  if(data.type === "error"){
+    toast(data.message || "發生錯誤");
+    if(!P.gotState){
+      /* 暱稱重複等加入階段錯誤：停下來讓使用者改，不要一直重送 */
+      P.joinBlocked = true;
+      clearConnectTimer(); stopPlayerTimers();
+      P.connecting = false; P.generation++;
+      mqttEnd();
+      setDot($("join-status-dot"), "err");
+      if($("join-status")) $("join-status").textContent = data.message || "";
+      showManualRetry();
+    }
+    return;
+  }
+  if(data.type === "welcome"){
+    if(data.playerId && data.playerId !== P.playerId){
+      P.playerId = data.playerId; /* 沿用主持人那邊的原紀錄 id */
+      savePlayerIdentity();
+    }
+    P.joined = true;
+    clearConnectTimer();
+    setPlayerConnStatus("ok", "已連線");
+    return;
+  }
+  if(data.type === "uploaded"){
+    toast("照片送出成功 ✓");
+    $("p-upload-status").innerHTML = "✓ 已送出！可以重選照片再送一次來更換。";
+    return;
+  }
   if(data.type === "state"){
     clearConnectTimer(); P.connecting = false;
-    P.state = data.state; P.joined = true; P.reconnects = 0; P.attempt = 0;
+    P.state = data.state; P.joined = true; P.gotState = true;
+    P.reconnects = 0; P.attempt = 0;
+    /* 主持人只在第一次廣播帶照片本體，之後用 id 對照本機快取 */
+    var S = P.state;
+    if(S.current){
+      if(S.current.dataUrl) P.photoCache[S.current.id] = S.current.dataUrl;
+      else if(P.photoCache[S.current.id]) S.current.dataUrl = P.photoCache[S.current.id];
+    }
+    if(S.gallery) S.gallery.forEach(function(g){
+      if(g.dataUrl) P.photoCache[g.id] = g.dataUrl;
+      else if(P.photoCache[g.id]) g.dataUrl = P.photoCache[g.id];
+    });
     $("btn-join-retry").classList.add("hidden");
     $("view-home").classList.add("hidden");
     $("view-host").classList.add("hidden");
@@ -893,24 +1299,30 @@ function handleHostData(data){
   }
 }
 function sendVote(guessId){
-  if(P.conn && P.conn.open){ P.conn.send({ type:"vote", guessId: guessId }); }
-  else toast("連線中斷，正在重連…");
+  if(mqttConnected && P.code){
+    mqttPublish(topicFor(P.code, "tohost"),
+      { type:"vote", playerId:P.playerId, guessId:guessId });
+  } else toast("連線中斷，正在重連…");
 }
 function sendUpload(){
   if(!pendingPhotoData){ toast("先選一張照片"); return; }
-  if(!P.conn || !P.conn.open){ toast("連線中斷，正在重連…"); return; }
+  if(!mqttConnected || !P.code){ toast("連線中斷，正在重連…"); return; }
   var era = segVal($("p-era-seg"));
   var data = pendingPhotoData;
   $("p-upload-status").textContent = "傳送中…";
-  var CHUNK = 30000;
-  if(data.length <= CHUNK){
-    P.conn.send({ type:"upload", era: era, dataUrl: data });
-  } else {
-    var tid = uid(); var total = Math.ceil(data.length / CHUNK);
-    P.conn.send({ type:"upload-start", transferId: tid, total: total, era: era });
-    for(var i=0;i<total;i++){ P.conn.send({ type:"upload-chunk", transferId: tid, index: i, data: data.slice(i*CHUNK,(i+1)*CHUNK) }); }
-    P.conn.send({ type:"upload-end", transferId: tid });
+  /* 分段送出，每段至多 24KB 文字，避免單一 MQTT 訊息過大被 broker 拒絕 */
+  var CHUNK = 24000;
+  var uploadId = "u-" + uid();
+  var total = Math.ceil(data.length / CHUNK);
+  mqttPublish(topicFor(P.code, "tohost"),
+    { type:"upload-start", playerId:P.playerId, uploadId:uploadId, era:era, totalChunks:total });
+  for(var i = 0; i < total; i++){
+    mqttPublish(topicFor(P.code, "tohost"),
+      { type:"upload-chunk", playerId:P.playerId, uploadId:uploadId,
+        index:i, data:data.slice(i*CHUNK, (i+1)*CHUNK) });
   }
+  mqttPublish(topicFor(P.code, "tohost"),
+    { type:"upload-done", playerId:P.playerId, uploadId:uploadId });
 }
 function renderPlayer(){
   var S = P.state; if(!S) return;
@@ -997,6 +1409,7 @@ $("btn-join").addEventListener("click", joinGame);
 $("btn-join-retry").addEventListener("click", joinGame);
 $("join-code").addEventListener("keydown", function(e){ if(e.key==="Enter") joinGame(); });
 $("join-name").addEventListener("keydown", function(e){ if(e.key==="Enter") joinGame(); });
+$("join-secret").addEventListener("keydown", function(e){ if(e.key==="Enter") joinGame(); });
 
 segWire($("p-era-seg"));
 segWire($("manual-era-seg"));
@@ -1050,8 +1463,12 @@ $("btn-next").addEventListener("click", function(){
 $("btn-finish-early").addEventListener("click", finishGame);
 $("btn-reset").addEventListener("click", function(){
   try{ localStorage.removeItem(LS_KEY); }catch(e){}
-  if(peer){ try{ peer.destroy(); }catch(e){} }
-  location.href = location.href.split("?")[0].split("#")[0];
+  if(H) mqttPublish(topicFor(H.code, "host"),
+    { online:false, ts:Date.now(), sid:H.hostSid }, { retain:true });
+  setTimeout(function(){
+    mqttEnd();
+    location.href = location.href.split("?")[0].split("#")[0];
+  }, 350);
 });
 $("btn-copy-code").addEventListener("click", function(){
   if(navigator.clipboard && navigator.clipboard.writeText){
@@ -1059,17 +1476,37 @@ $("btn-copy-code").addEventListener("click", function(){
   } else { toast("房間碼是 " + H.code); }
 });
 $("btn-leave").addEventListener("click", function(){
-  if(P.conn && P.conn.open){ try{ P.conn.send({type:"leave"}); }catch(e){} }
-  if(peer){ try{ peer.destroy(); }catch(e){} }
-  location.href = location.href.split("?")[0].split("#")[0];
+  if(P.code && P.playerId)
+    mqttPublish(topicFor(P.code, "tohost"), { type:"leave", playerId:P.playerId });
+  stopPlayerTimers();
+  setTimeout(function(){
+    mqttEnd();
+    location.href = location.href.split("?")[0].split("#")[0];
+  }, 250);
 });
-$("btn-reconnect").addEventListener("click", function(){ P.reconnects = 0; P.attempt = 0; connectToHost(); });
+$("btn-reconnect").addEventListener("click", function(){
+  P.reconnects = 0; P.attempt = 0; P.gotState = false; P.joinBlocked = false;
+  connectToHost();
+});
+/* 主持人關閉 / 重新整理頁面時先把 presence 標成離線（Last Will 是備援）；
+   從背景回來時再重新宣告在線 */
+window.addEventListener("pagehide", function(){
+  if(role === "host" && H && hostClaimed)
+    mqttPublish(topicFor(H.code, "host"),
+      { online:false, ts:Date.now(), sid:H.hostSid }, { retain:true });
+});
+window.addEventListener("pageshow", function(){
+  if(role === "host" && H && hostClaimed) publishHostPresence();
+});
 
 /* ================= 啟動 ================= */
 (function init(){
   var params = new URLSearchParams(location.search);
   var room = params.get("room"); var r = params.get("role");
-  if(room && (r === "player" || !r)){ startPlayerJoin(room.toUpperCase()); }
+  var hashParams = new URLSearchParams(String(location.hash || "").replace(/^#/, ""));
+  if(room && (r === "player" || !r)){
+    startPlayerJoin(room.toUpperCase(), hashParams.get("k"));
+  }
   var saved = loadHostSaved();
   if(saved && saved.code && (saved.players.length || saved.photos.length)){
     $("host-restore-card").classList.remove("hidden");
