@@ -1650,7 +1650,11 @@ function renderHost(){
   /* 排行榜 */
   var lb = H.players.slice().sort(function(a,b){ return ((b.score||0)-(a.score||0)) || a.nickname.localeCompare(b.nickname,"zh-Hant"); });
   $("host-leaderboard").innerHTML = leaderboardHTML(lb.map(function(p){return {nickname:p.nickname, score:p.score||0};}));
-  $("host-lb-empty").classList.toggle("hidden", lb.some(function(p){return (p.score||0)>0;}));
+  /* 提示只在還沒揭曉任何一輪時出現；已揭曉／已有人得分／遊戲結束都不顯示，
+     避免最終頒獎台下方還殘留「揭曉第一輪後就會出現排行」的舊提示 */
+  var hostHasRevealed = H.phase === "revealed" || H.phase === "finished" || H.round > 1;
+  $("host-lb-empty").classList.toggle("hidden",
+    hostHasRevealed || lb.some(function(p){return (p.score||0)>0;}));
   /* 相簿（結束時） */
   if(H.phase === "finished"){
     $("host-gallery-card").classList.remove("hidden");
@@ -2082,7 +2086,10 @@ function renderPlayer(){
   /* 排行榜 */
   var lb = S.leaderboard || [];
   $("p-leaderboard").innerHTML = leaderboardHTML(lb);
-  $("p-lb-empty").classList.toggle("hidden", lb.some(function(p){return p.score>0;}));
+  /* 同主持台：還沒揭曉任何一輪才顯示提示，已揭曉／已有人得分／遊戲結束都不顯示 */
+  var playerHasRevealed = S.phase === "revealed" || S.phase === "finished" || S.round > 1;
+  $("p-lb-empty").classList.toggle("hidden",
+    playerHasRevealed || lb.some(function(p){return p.score>0;}));
   /* 相簿 */
   if(S.phase === "finished" && S.gallery){
     $("p-gallery-card").classList.remove("hidden");
