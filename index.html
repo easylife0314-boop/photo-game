@@ -220,7 +220,42 @@
     transition:transform .25s cubic-bezier(.34,1.6,.5,1)}
   .gitem:nth-child(odd){transform:rotate(-2deg)} .gitem:nth-child(even){transform:rotate(1.8deg)}
   .gitem:hover{transform:rotate(0) scale(1.04);z-index:2}
+  .gitem{position:relative}
   .gitem img{width:100%;height:150px;object-fit:cover;display:block;border-radius:4px}
+  .gitem .award-badge{position:absolute;top:-12px;right:-6px;z-index:3;transform:rotate(6deg);
+    background:linear-gradient(115deg,#5a3ec8,#2b1658);color:#ffe66d;border:2.5px solid #fff;
+    border-radius:999px;padding:3px 12px;font-size:.8rem;font-weight:900;white-space:nowrap;
+    box-shadow:0 6px 14px rgba(43,22,88,.45)}
+  /* ---- 深藏不露獎（神秘紫，與金色頒獎台區隔） ---- */
+  .award-card{
+    background:radial-gradient(circle at 88% 8%, rgba(255,214,10,.35), transparent 42%),
+      radial-gradient(circle at 6% 92%, rgba(255,93,162,.35), transparent 44%),
+      linear-gradient(145deg,#2b1658 0%,#4a2a9e 55%,#6a3ec8 100%);
+    border:3px solid #fff;border-radius:var(--radius);color:#fff;text-align:center;
+    box-shadow:0 16px 36px rgba(43,22,88,.45), 0 6px 0 rgba(43,22,88,.55);
+    padding:24px 20px;position:relative;overflow:hidden;
+    animation:pop-in .6s cubic-bezier(.34,1.7,.5,1);
+  }
+  .award-card .award-kicker{font-size:.95rem;font-weight:900;letter-spacing:.14em;color:#d9ccff;margin:0}
+  .award-card .award-title{font-size:clamp(1.7rem,5.5vw,2.3rem);font-weight:900;margin:4px 0 2px;
+    color:#ffe66d;text-shadow:3px 3px 0 rgba(0,0,0,.35);transform:rotate(-1.2deg)}
+  .award-card .award-sub{font-weight:800;color:#efeaff;margin:0 0 16px}
+  .award-card .award-photo{display:block;margin:0 auto;width:min(320px,100%);max-height:380px;object-fit:contain;
+    box-sizing:border-box;background:#fff;padding:12px 12px 42px;border-radius:10px;transform:rotate(-1.6deg);
+    box-shadow:0 20px 42px rgba(0,0,0,.5)}
+  .award-card .award-owner{font-size:1.45rem;font-weight:900;margin:18px 0 4px}
+  .award-card .award-owner .hl{display:inline-block;color:#2b1658;background:linear-gradient(120deg,#ffe66d,#ffb703);
+    padding:0 18px 3px;border-radius:14px;transform:rotate(-1.4deg);border:3px solid #fff;
+    box-shadow:0 5px 0 rgba(217,164,0,.6)}
+  .award-card .award-battle{font-size:1.12rem;font-weight:900;color:#fff;margin:8px 0 2px}
+  .award-card .award-meta{font-size:.9rem;font-weight:700;color:#d9ccff;margin:0}
+  .award-card.disp{max-width:780px;margin:30px auto 0;padding:36px 30px}
+  .award-card.disp .award-title{font-size:clamp(2.4rem,6vw,3.6rem)}
+  .award-card.disp .award-sub{font-size:clamp(1.15rem,2.6vw,1.6rem)}
+  .award-card.disp .award-photo{width:min(460px,100%);max-height:min(52vh,560px);padding:16px 16px 56px}
+  .award-card.disp .award-owner{font-size:clamp(1.7rem,4vw,2.6rem)}
+  .award-card.disp .award-battle{font-size:clamp(1.25rem,3vw,1.9rem)}
+  .award-card.disp .award-meta{font-size:1.05rem}
   .gitem .cap{padding:8px 4px 10px;font-size:.9rem;text-align:center}
   .qrbox{background:#fff;padding:13px;border-radius:18px;display:inline-block;line-height:1.4;border:3px solid #ffe0ec;
     transform:rotate(-1.2deg);box-shadow:0 12px 26px rgba(43,33,64,.18)}
@@ -453,7 +488,7 @@
       <li><strong>手機投票猜人。</strong>每個人在自己手機上點選你覺得的那個人。想清楚再點——也可以在揭曉前改答案，別被旁邊的人帶風向。</li>
       <li><strong>猜對得分。</strong>揭曉時答對的人 +1 分；照片主人那一輪不計分，負責坐好看大家猜，順便裝沒事。</li>
       <li><strong>別只靠刪去法。</strong>照片會隨機抽、不是每張都會被抽到，也不會公布還剩幾張，猜的時候別只靠刪去法，認真看臉！</li>
-      <li><strong>慧眼識珠加冕。</strong>回合結束後公布最終排行，答對最多的人就是本場慧眼識珠，照片的主人們則集體證明：怎麼樣，我也年輕過吧！</li>
+      <li><strong>慧眼識珠加冕。</strong>回合結束後公布最終排行，答對最多的人就是本場慧眼識珠；另外還會頒出「深藏不露獎」——答對率最低、最讓人猜不出來的那張照片，主人榮獲全場最會藏。照片的主人們則集體證明：怎麼樣，我也年輕過吧！</li>
     </ul>
   </section>
 
@@ -610,6 +645,8 @@
         <p class="muted small hidden" id="host-lb-empty" style="margin:0">還沒有人答對，揭曉第一輪後就會出現排行。</p>
       </section>
 
+      <section id="host-award-card" class="hidden"></section>
+
       <section id="host-gallery-card" class="card flat stack hidden" style="gap:10px">
         <h3 style="font-size:1.05rem">📸 回顧相簿（已公開答案）</h3>
         <div class="gallery" id="host-gallery"></div>
@@ -739,6 +776,8 @@
     <p class="muted small hidden" id="p-lb-empty" style="margin:0">揭曉後這裡會即時更新名次。</p>
   </section>
 
+  <section id="p-award-card" class="hidden" style="margin-top:16px"></section>
+
   <section id="p-gallery-card" class="card flat stack hidden" style="gap:10px;margin-top:16px">
     <h3 style="font-size:1.05rem">📸 回顧相簿</h3>
     <div class="gallery" id="p-gallery"></div>
@@ -805,6 +844,7 @@
     <h1 class="disp-title" style="text-align:center;margin-top:2vh">🎉 最終排行</h1>
     <p class="disp-tagline" style="text-align:center" id="disp-champion"></p>
     <div class="disp-final-lb" id="disp-final-lb"></div>
+    <div id="disp-award-card"></div>
     <h2 style="text-align:center;margin-top:34px">📸 回顧相簿 — 怎麼樣？我也年輕過吧！</h2>
     <div class="disp-gallery" id="disp-gallery"></div>
   </section>
@@ -1267,7 +1307,7 @@ function publicStateFor(playerId){
       ? Object.keys(H.votes).filter(function(pid){ return pid !== cur.ownerId; }).length
       : Object.keys(H.votes).length,
     current: null, myVote: null, isMine: false,
-    distribution: null, correctIds: null, gallery: null, leaderboard: null
+    distribution: null, correctIds: null, gallery: null, leaderboard: null, mysteryAward: null
   };
   pub.leaderboard = pub.players.slice().sort(function(a,b){ return (b.score-a.score) || a.nickname.localeCompare(b.nickname,"zh-Hant"); });
   if(cur && (H.phase==="voting" || H.phase==="revealed")){
@@ -1288,10 +1328,13 @@ function publicStateFor(playerId){
     }
   }
   if(H.phase==="finished"){
+    /* 深藏不露獎：答對率最低的照片（照片本體在 gallery 裡，獎項只帶 id 與戰績，不重送大圖） */
+    pub.mysteryAward = mysteryAward();
     /* 回顧相簿只公開抽過的照片，沒抽到的不公開（防算牌） */
     pub.gallery = H.photos.filter(function(ph){ return ph.used; }).map(function(ph){
       var o = hostPlayerById(ph.ownerId);
-      return { id:ph.id, era:normalizeEra(ph.era), dataUrl:ph.dataUrl, ownerNickname: o?o.nickname:"（已離開）" };
+      return { id:ph.id, era:normalizeEra(ph.era), dataUrl:ph.dataUrl, ownerNickname: o?o.nickname:"（已離開）",
+        isMysteryAward: !!(pub.mysteryAward && pub.mysteryAward.photoId === ph.id) };
     });
   }
   return pub;
@@ -1695,12 +1738,75 @@ function drawPhoto(){
 function reveal(){
   if(H.phase !== "voting") return; /* 重連重發狀態不會重複計分 */
   var cur = currentPhoto(); if(!cur) return;
+  var voted = 0, correct = 0;
   Object.keys(H.votes).forEach(function(pid){
     if(pid === cur.ownerId) return; /* 本人不計分 */
-    if(H.votes[pid] === cur.ownerId){ var p = hostPlayerById(pid); if(p) p.score = (p.score||0)+1; }
+    voted += 1;
+    if(H.votes[pid] === cur.ownerId){
+      correct += 1;
+      var p = hostPlayerById(pid); if(p) p.score = (p.score||0)+1;
+    }
   });
+  /* 記錄這張照片的戰績，結尾頒「深藏不露獎」用：
+     答對率 = 答對人數 ÷ 有資格投票人數（不含照片本人） */
+  cur.result = {
+    round: H.round,
+    eligible: H.players.filter(function(p){ return p.id !== cur.ownerId; }).length,
+    voted: voted, correct: correct
+  };
   H.phase = "revealed";
   broadcast();
+}
+/* 深藏不露獎：已揭曉照片中答對率最低者；同分依序比總投票人數較多、回合較早。
+   就算每張都被全員答對，仍取答對率最低者（戰績照實寫）。沒有可計的照片時回 null。 */
+function mysteryAward(){
+  var cands = H.photos.filter(function(ph){
+    return ph.result && ph.result.eligible > 0;
+  });
+  if(!cands.length) return null;
+  cands.sort(function(a, b){
+    var ra = a.result, rb = b.result;
+    var diff = ra.correct * rb.eligible - rb.correct * ra.eligible; /* 交叉相乘比答對率，避免浮點誤差 */
+    if(diff !== 0) return diff;
+    if(rb.voted !== ra.voted) return rb.voted - ra.voted;
+    return ra.round - rb.round;
+  });
+  var win = cands[0], owner = hostPlayerById(win.ownerId);
+  return { photoId: win.id, ownerNickname: owner ? owner.nickname : "（已離開）",
+    era: normalizeEra(win.era), round: win.result.round,
+    eligible: win.result.eligible, voted: win.result.voted, correct: win.result.correct };
+}
+function awardBattleText(a){
+  var prefix = a.voted === a.eligible
+    ? a.voted + " 人投票"
+    : a.eligible + " 人有資格投票、實際 " + a.voted + " 人投票";
+  if(a.correct === 0) return prefix + "，竟然沒有人答對！";
+  if(a.correct === a.eligible && a.voted === a.eligible)
+    return prefix + "，全場都答對——這張是本場相對最難猜的！";
+  return prefix + "，只有 " + a.correct + " 人答對！";
+}
+function mysteryAwardHTML(a, dataUrl, big){
+  if(!a) return "";
+  var rate = a.eligible > 0 ? Math.round(a.correct / a.eligible * 100) : 0;
+  var img = /^data:image\/(jpeg|png|webp);base64,/.test(dataUrl || "")
+    ? '<img class="award-photo" src="' + esc(dataUrl) + '" alt="' + esc(a.ownerNickname) + ' 最讓人猜不出來的老照片">'
+    : "";
+  return '<div class="award-card' + (big ? " disp" : "") + '">' +
+    '<p class="award-kicker">🕵️ 另外公布一個獎</p>' +
+    '<h3 class="award-title">深藏不露獎</h3>' +
+    '<p class="award-sub">最讓人猜不出來的照片，榮獲全場最會藏！</p>' +
+    img +
+    '<p class="award-owner">主人是：<span class="hl">' + esc(a.ownerNickname) + '</span></p>' +
+    '<p class="award-battle">' + esc(awardBattleText(a)) + '</p>' +
+    '<p class="award-meta">第 ' + a.round + ' 輪 · ' + esc(a.era) + ' · 答對率 ' + rate + '%</p>' +
+    '</div>';
+}
+function galleryItemHTML(dataUrl, ownerNickname, era, isAward){
+  return '<div class="gitem">' +
+    (isAward ? '<span class="award-badge">🕵️ 深藏不露獎</span>' : "") +
+    '<img src="' + esc(dataUrl) + '" alt="' + esc(ownerNickname) + ' 的老照片">' +
+    '<div class="cap"><strong>' + esc(ownerNickname) + '</strong><br><span class="muted">' +
+    esc(normalizeEra(era)) + '</span></div></div>';
 }
 function finishGame(){
   H.phase = "finished"; H.currentId = null; H.votes = {};
@@ -1860,7 +1966,7 @@ function renderHost(){
   if(H.phase === "finished"){
     title.textContent = "🎉 遊戲結束 — 最終排行";
     $("host-stage-photo").classList.add("hidden"); $("host-stage-empty").classList.remove("hidden");
-    $("host-stage-empty").innerHTML = '<p style="font-size:1.15rem;font-weight:800;color:var(--ink);margin:0 0 6px">本場回合結束！</p><p style="margin:0">看看右下方排行榜誰是冠軍，也可以往下翻回顧相簿（只顯示抽過的照片），對照每張照片的主人。</p>';
+    $("host-stage-empty").innerHTML = '<p style="font-size:1.15rem;font-weight:800;color:var(--ink);margin:0 0 6px">本場回合結束！</p><p style="margin:0">看看下方排行榜誰是本場慧眼識珠，也別錯過「深藏不露獎」——最讓人猜不出來的那張照片；往下翻還有回顧相簿（只顯示抽過的照片）。</p>';
     $("host-stage-meta").innerHTML = ""; $("host-reveal-box").classList.add("hidden");
     hint.textContent = "想再玩一場？到左下方「危險區」重置，或直接重新整理後建立新房間。";
   }
@@ -1881,14 +1987,22 @@ function renderHost(){
   var hostHasRevealed = H.phase === "revealed" || H.phase === "finished" || H.round > 1;
   $("host-lb-empty").classList.toggle("hidden",
     hostHasRevealed || lb.some(function(p){return (p.score||0)>0;}));
-  /* 相簿（結束時） */
+  /* 深藏不露獎 + 相簿（結束時） */
   if(H.phase === "finished"){
+    var award = mysteryAward();
+    var winPhoto = award ? hostPhotoById(award.photoId) : null;
+    $("host-award-card").classList.toggle("hidden", !award);
+    $("host-award-card").innerHTML = mysteryAwardHTML(award, winPhoto ? winPhoto.dataUrl : null, false);
     $("host-gallery-card").classList.remove("hidden");
     $("host-gallery").innerHTML = H.photos.filter(function(ph){ return ph.used; }).map(function(ph){
       var o = hostPlayerById(ph.ownerId);
-      return '<div class="gitem"><img src="'+esc(ph.dataUrl)+'" alt="'+esc(o?o.nickname:"")+' 的老照片"><div class="cap"><strong>'+esc(o?o.nickname:"（已離開）")+'</strong><br><span class="muted">'+esc(normalizeEra(ph.era))+'</span></div></div>';
+      return galleryItemHTML(ph.dataUrl, o ? o.nickname : "（已離開）", ph.era,
+        !!(award && award.photoId === ph.id));
     }).join("");
-  } else { $("host-gallery-card").classList.add("hidden"); }
+  } else {
+    $("host-award-card").classList.add("hidden"); $("host-award-card").innerHTML = "";
+    $("host-gallery-card").classList.add("hidden");
+  }
   renderProxyPanel();
 }
 
@@ -2419,7 +2533,7 @@ function renderPlayer(){
     secWait.classList.remove("hidden");
     var top = S.leaderboard && S.leaderboard[0];
     $("p-wait-title").textContent = "🎉 遊戲結束！";
-    $("p-wait-text").textContent = top ? ("冠軍是 " + top.nickname + "，答對 " + top.score + " 題。往下看最終排行和回顧相簿吧！") : "本場回合結束，往下看最終排行。";
+    $("p-wait-text").textContent = top ? ("本場慧眼識珠是 " + top.nickname + "，答對 " + top.score + " 題。往下看最終排行、深藏不露獎和回顧相簿吧！") : "本場回合結束，往下看最終排行。";
   }
   else {
     secWait.classList.remove("hidden");
@@ -2433,13 +2547,21 @@ function renderPlayer(){
   var playerHasRevealed = S.phase === "revealed" || S.phase === "finished" || S.round > 1;
   $("p-lb-empty").classList.toggle("hidden",
     playerHasRevealed || lb.some(function(p){return p.score>0;}));
-  /* 相簿 */
+  /* 深藏不露獎 + 相簿（獎項照片從相簿同一份資料取，不重送大圖） */
   if(S.phase === "finished" && S.gallery){
+    var awardPhoto = S.mysteryAward
+      ? S.gallery.find(function(g){ return g.id === S.mysteryAward.photoId; }) : null;
+    $("p-award-card").classList.toggle("hidden", !S.mysteryAward);
+    $("p-award-card").innerHTML = mysteryAwardHTML(S.mysteryAward,
+      awardPhoto ? awardPhoto.dataUrl : null, false);
     $("p-gallery-card").classList.remove("hidden");
     $("p-gallery").innerHTML = S.gallery.filter(function(g){ return /^data:image\/(jpeg|png|webp);base64,/.test(g.dataUrl||""); }).map(function(g){
-      return '<div class="gitem"><img src="'+esc(g.dataUrl)+'" alt="'+esc(g.ownerNickname)+' 的老照片"><div class="cap"><strong>'+esc(g.ownerNickname)+'</strong><br><span class="muted">'+esc(normalizeEra(g.era))+'</span></div></div>';
+      return galleryItemHTML(g.dataUrl, g.ownerNickname, g.era, !!g.isMysteryAward);
     }).join("");
-  } else { $("p-gallery-card").classList.add("hidden"); }
+  } else {
+    $("p-award-card").classList.add("hidden"); $("p-award-card").innerHTML = "";
+    $("p-gallery-card").classList.add("hidden");
+  }
 }
 
 
@@ -2626,12 +2748,15 @@ function renderDisplay(){
       ? "👑 本場慧眼識珠：" + top.nickname + "（答對 " + top.score + " 題）"
       : "本場回合結束！";
     $("disp-final-lb").innerHTML = leaderboardHTML(S.leaderboard || []);
+    var dispAwardPhoto = (S.mysteryAward && S.gallery)
+      ? S.gallery.find(function(g){ return g.id === S.mysteryAward.photoId; }) : null;
+    $("disp-award-card").innerHTML = mysteryAwardHTML(S.mysteryAward,
+      dispAwardPhoto ? dispAwardPhoto.dataUrl : null, true);
     if(S.gallery){
       $("disp-gallery").innerHTML = S.gallery.filter(function(g){
         return /^data:image\/(jpeg|png|webp);base64,/.test(g.dataUrl || "");
       }).map(function(g){
-        return '<div class="gitem"><img src="'+esc(g.dataUrl)+'" alt="'+esc(g.ownerNickname)+' 的老照片">' +
-          '<div class="cap"><strong>'+esc(g.ownerNickname)+'</strong><br><span class="muted">'+esc(normalizeEra(g.era))+'</span></div></div>';
+        return galleryItemHTML(g.dataUrl, g.ownerNickname, g.era, !!g.isMysteryAward);
       }).join("");
     }
     return;
