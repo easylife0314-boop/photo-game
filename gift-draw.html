@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>交換禮物抽籤</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#241040; --bg2:#3b1470; --card:#fff8ee; --ink:#2b1450; --muted:#7a6a99;
+    --coral:#ff5d73; --sun:#ffc93c; --teal:#2ec4b6; --grape:#7b2ff7; --pink:#ff8fab;
+    --radius:22px;
+  }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:"Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(255,201,60,.35), transparent 60%),
+      radial-gradient(800px 520px at 110% 10%, rgba(46,196,182,.32), transparent 60%),
+      radial-gradient(700px 600px at 50% 115%, rgba(255,93,115,.30), transparent 60%),
+      linear-gradient(160deg, var(--bg), var(--bg2));
+    background-attachment: fixed;
+    color:#fff; min-height:100dvh;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  .wrap{ max-width:680px; margin:0 auto; padding:20px 16px 48px; }
+  .wrap.wide{ max-width:980px; }
+  header.hero{ text-align:center; padding:14px 0 6px; }
+  .hero .gifts{ font-size:44px; line-height:1; letter-spacing:6px; }
+  .hero h1{
+    margin:8px 0 4px; font-size:clamp(30px,7vw,46px); font-weight:900; letter-spacing:2px;
+    text-shadow:0 3px 0 rgba(0,0,0,.25);
+  }
+  .hero p{ margin:0; color:#e6dcff; font-size:15px; }
+  .card{
+    background:var(--card); color:var(--ink); border-radius:var(--radius);
+    padding:20px; margin-top:18px; box-shadow:0 14px 34px rgba(10,0,40,.45);
+  }
+  .card h2{ margin:0 0 6px; font-size:20px; font-weight:900; }
+  .card .sub{ color:var(--muted); font-size:14px; margin:0 0 14px; line-height:1.55; }
+  button{
+    font-family:inherit; cursor:pointer; border:none; border-radius:999px;
+    font-weight:900; min-height:48px; padding:12px 22px; font-size:16px;
+    transition:transform .08s ease, filter .15s ease;
+  }
+  button:active{ transform:scale(.97); }
+  button:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn-main{ background:linear-gradient(135deg,var(--coral),#ff8a5c); color:#fff; box-shadow:0 8px 20px rgba(255,93,115,.45); width:100%; font-size:19px; padding:16px 22px; }
+  .btn-teal{ background:var(--teal); color:#07332e; }
+  .btn-ghost{ background:#efe7ff; color:var(--ink); }
+  .btn-sun{ background:var(--sun); color:#5a3d00; }
+  .btn-sm{ min-height:40px; padding:8px 16px; font-size:14px; }
+  .row-btns{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .row-btns > button{ flex:1 1 auto; }
+
+  /* 名單編輯 */
+  .name-row{ display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .name-row .num{
+    flex:0 0 34px; height:34px; border-radius:50%; display:grid; place-items:center;
+    background:var(--grape); color:#fff; font-weight:900; font-size:15px;
+  }
+  .name-row:nth-child(4n+2) .num{ background:var(--coral); }
+  .name-row:nth-child(4n+3) .num{ background:#e8a100; }
+  .name-row:nth-child(4n+4) .num{ background:var(--teal); }
+  .name-row input{
+    flex:1; min-width:0; font-family:inherit; font-size:17px; font-weight:700; color:var(--ink);
+    border:2px solid #e3d8f7; border-radius:14px; padding:11px 14px; background:#fff; outline:none;
+    min-height:48px;
+  }
+  .name-row input:focus{ border-color:var(--grape); }
+  .name-row .del{
+    flex:0 0 44px; width:44px; height:44px; min-height:44px; padding:0; border-radius:50%;
+    background:#ffe3e8; color:#c9184a; font-size:18px; line-height:1;
+  }
+  .count-line{ display:flex; justify-content:space-between; align-items:center; margin:4px 0 12px; font-weight:700; color:var(--muted); font-size:14px; }
+  .err{ color:#c9184a; font-weight:700; font-size:14px; min-height:20px; margin:8px 0 0; }
+
+  /* 公播 QR */
+  #qrBox{ display:none; text-align:center; }
+  #qrBox.open{ display:block; }
+  #qrImg{ display:inline-block; background:#fff; padding:14px; border-radius:18px; border:3px dashed var(--pink); }
+  #qrImg img, #qrImg canvas{ display:block; }
+  .room-code{ font-size:22px; font-weight:900; letter-spacing:3px; margin:12px 0 2px; }
+  .link-text{ word-break:break-all; font-size:12px; color:var(--muted); margin:8px 0 0; line-height:1.5; }
+  .conn{ font-size:12px; color:#cdbcf5; text-align:center; margin-top:16px; line-height:1.6; }
+  .conn .dot{ display:inline-block; width:9px; height:9px; border-radius:50%; background:#ffb703; margin-right:5px; vertical-align:1px; }
+  .conn.ok .dot{ background:#3ddc84; }
+  .conn.bad .dot{ background:#ff5d73; }
+
+  /* 抽籤舞台 */
+  .stage{ text-align:center; padding:28px 20px 24px; }
+  .stage .turn-label{ font-size:17px; font-weight:700; color:var(--muted); letter-spacing:4px; }
+  .stage .big-name{
+    font-size:clamp(52px,14vw,92px); font-weight:900; line-height:1.15; margin:6px 0 2px;
+    color:var(--grape); word-break:break-word;
+  }
+  .stage .big-name.reveal{ color:var(--coral); animation:pop .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop{ 0%{ transform:scale(.4) rotate(-4deg); opacity:0; } 100%{ transform:scale(1) rotate(0); opacity:1; } }
+  .stage .gift-anim{ font-size:64px; line-height:1.2; display:inline-block; animation:wiggle 1.1s ease-in-out infinite; }
+  @keyframes wiggle{ 0%,100%{ transform:rotate(-7deg) scale(1);} 50%{ transform:rotate(7deg) scale(1.12);} }
+  .stage .hint{ color:var(--muted); font-size:15px; margin:8px 0 0; line-height:1.6; }
+  .stage .hint b{ color:var(--ink); }
+  .progress-track{ height:14px; background:#eadfff; border-radius:999px; overflow:hidden; margin:18px 0 6px; }
+  .progress-fill{ height:100%; width:0; border-radius:999px; background:linear-gradient(90deg,var(--teal),var(--sun),var(--coral)); transition:width .5s ease; }
+  .progress-text{ font-size:13px; font-weight:700; color:var(--muted); }
+
+  /* 順序與結果 */
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .chip{
+    background:#efe7ff; color:var(--ink); border-radius:999px; padding:8px 14px;
+    font-weight:700; font-size:15px; border:2px solid transparent;
+  }
+  .chip .ord{ color:var(--muted); font-size:12px; margin-right:5px; font-weight:900; }
+  .chip.current{ background:var(--sun); border-color:#e8a100; transform:scale(1.06); }
+  .chip.done{ background:#d9f6f1; color:#0b6e63; }
+  .result-list{ list-style:none; margin:6px 0 0; padding:0; }
+  .result-list li{
+    display:flex; align-items:center; gap:10px; padding:12px 6px; font-size:17px; font-weight:700;
+    border-bottom:2px dashed #eadfff;
+  }
+  .result-list li:last-child{ border-bottom:none; }
+  .result-list .arrow{ color:var(--coral); font-weight:900; }
+  .result-list .gift-ic{ font-size:20px; }
+  .empty-note{ color:var(--muted); font-size:14px; margin:6px 0 0; }
+
+  .final-banner{ text-align:center; }
+  .final-banner .trophy{ font-size:60px; line-height:1.2; }
+  .final-banner h2{ font-size:28px; margin:4px 0; }
+
+  /* 公播 */
+  body.display .wrap{ max-width:1100px; padding-top:28px; }
+  .display-stage .big-name{ font-size:clamp(72px,17vw,150px); }
+  .display-stage .turn-label{ font-size:clamp(18px,3.4vw,26px); }
+  .display-stage .hint{ font-size:clamp(16px,3vw,22px); }
+  .display-stage .gift-anim{ font-size:clamp(64px,12vw,110px); }
+  .fs-btn{
+    position:fixed; right:14px; bottom:calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:rgba(255,255,255,.16); color:#fff; backdrop-filter:blur(6px);
+    min-height:44px; padding:10px 18px; font-size:14px; z-index:5;
+  }
+  #confetti{ position:fixed; inset:0; pointer-events:none; z-index:50; }
+  .hidden{ display:none !important; }
+  @media (prefers-reduced-motion: reduce){
+    .stage .gift-anim{ animation:none; }
+    .stage .big-name.reveal{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+
+<!-- ============ 主持人模式 ============ -->
+<div id="hostView" class="wrap">
+  <header class="hero">
+    <div class="gifts">🎁🎀🎁</div>
+    <h1>交換禮物抽籤</h1>
+    <p>抽到誰的名字，就拿走誰帶來的禮物<br>保證沒人抽到自己！</p>
+  </header>
+
+  <!-- 設定名單 -->
+  <section id="setupCard" class="card">
+    <h2>👥 參加者名單</h2>
+    <p class="sub">人數可以自由增減，名單會存在這台裝置，下次打開直接沿用。至少 2 人、最多 20 人。</p>
+    <div class="count-line"><span id="countText"></span><span>禮物不用編號</span></div>
+    <div id="nameList"></div>
+    <div class="row-btns">
+      <button id="addBtn" class="btn-ghost" type="button">＋ 加一位</button>
+      <button id="clearBtn" class="btn-ghost" type="button">清空名單</button>
+    </div>
+    <p id="setupErr" class="err"></p>
+    <button id="startBtn" class="btn-main" type="button" style="margin-top:10px">🎲 開始抽籤</button>
+  </section>
+
+  <!-- 公播 QR -->
+  <section class="card">
+    <h2>📺 平板公播</h2>
+    <p class="sub">用平板或電視掃 QR Code，就能同步看到「現在輪到誰」和抽籤結果，公播畫面只有顯示、不能操作。</p>
+    <button id="qrToggle" class="btn-teal" type="button" style="width:100%">顯示公播 QR Code</button>
+    <div id="qrBox">
+      <div style="height:16px"></div>
+      <div id="qrImg"></div>
+      <div class="room-code">房間碼 <span id="roomCodeText"></span></div>
+      <p class="sub" style="margin:0">平板掃碼後放著就好，主持人這邊按抽籤，公播會即時跟上。</p>
+      <div class="row-btns">
+        <button id="copyLinkBtn" class="btn-ghost btn-sm" type="button">複製公播連結</button>
+        <button id="newRoomBtn" class="btn-ghost btn-sm" type="button">換新房間</button>
+      </div>
+      <p id="copyMsg" class="err" style="color:#0b6e63"></p>
+      <p class="link-text" id="displayLinkText"></p>
+    </div>
+    <p id="cryptoWarn" class="err hidden">⚠️ 這台裝置的瀏覽器不支援加密連線，公播同步已停用（本機抽籤仍可正常使用）。請改用較新的瀏覽器開主持人頁面。</p>
+  </section>
+
+  <!-- 抽籤舞台 -->
+  <section id="stageCard" class="card stage hidden">
+    <div id="stageInner"></div>
+    <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+    <div id="progressText" class="progress-text"></div>
+    <div id="stageBtns" style="margin-top:16px"></div>
+  </section>
+
+  <!-- 順序 -->
+  <section id="orderCard" class="card hidden">
+    <h2>🎯 上場順序</h2>
+    <div id="orderChips" class="chips"></div>
+  </section>
+
+  <!-- 結果 -->
+  <section id="resultCard" class="card hidden">
+    <h2 id="resultTitle">🎁 已揭曉結果</h2>
+    <ul id="resultList" class="result-list"></ul>
+    <p id="resultEmpty" class="empty-note">還沒有人抽籤，第一位上場囉！</p>
+    <div id="doneBtns" class="row-btns hidden">
+      <button id="againBtn" class="btn-sun" type="button">🔁 同名單再抽一次</button>
+      <button id="editBtn" class="btn-ghost" type="button">✏️ 編輯名單</button>
+    </div>
+  </section>
+
+  <div id="abortRow" class="row-btns hidden">
+    <button id="abortBtn" class="btn-ghost btn-sm" type="button" style="background:rgba(255,255,255,.14);color:#fff">中止本輪，回到編輯名單</button>
+  </div>
+
+  <p class="conn" id="hostConn"><span class="dot"></span><span class="conn-text">公播連線準備中…</span></p>
+</div>
+
+<!-- ============ 公播模式 ============ -->
+<div id="displayView" class="wrap wide hidden">
+  <header class="hero">
+    <div class="gifts">🎁🎀🎁</div>
+    <h1>交換禮物抽籤</h1>
+  </header>
+  <section class="card stage display-stage">
+    <div id="displayInner"></div>
+    <div class="progress-track"><div id="dProgressFill" class="progress-fill"></div></div>
+    <div id="dProgressText" class="progress-text"></div>
+  </section>
+  <section id="dOrderCard" class="card hidden">
+    <h2>🎯 上場順序</h2>
+    <div id="dOrderChips" class="chips"></div>
+  </section>
+  <section id="dResultCard" class="card hidden">
+    <h2 id="dResultTitle">🎁 已揭曉結果</h2>
+    <ul id="dResultList" class="result-list"></ul>
+    <p id="dResultEmpty" class="empty-note">還沒有人抽籤，第一位上場囉！</p>
+  </section>
+  <p class="conn" id="displayConn"><span class="dot"></span><span class="conn-text">連線中…</span></p>
+  <button id="fsBtn" class="fs-btn" type="button">⛶ 全螢幕</button>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= 基本工具 ================= */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function shuffle(arr){
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+/* Derangement：回傳 perm，perm[i] = i 抽到的人（保證 perm[i] !== i） */
+function derangement(n){
+  var idx = [];
+  for (var i = 0; i < n; i++) idx.push(i);
+  for (var tries = 0; tries < 200; tries++){
+    var p = shuffle(idx);
+    var ok = true;
+    for (var k = 0; k < n; k++){ if (p[k] === k){ ok = false; break; } }
+    if (ok) return p;
+  }
+  /* 保底：整體位移一格，必定無人抽到自己 */
+  return idx.map(function(i){ return (i + 1) % n; });
+}
+function randCode(len){
+  var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", out = "";
+  var buf = new Uint8Array(len);
+  (window.crypto || {}).getRandomValues ? crypto.getRandomValues(buf) : buf.forEach(function(_,i){ buf[i] = Math.floor(Math.random()*256); });
+  for (var i = 0; i < len; i++) out += chars[buf[i] % chars.length];
+  return out;
+}
+function b64urlEncode(bytes){
+  var bin = "";
+  bytes.forEach(function(b){ bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64urlDecode(str){
+  str = str.replace(/-/g,"+").replace(/_/g,"/");
+  while (str.length % 4) str += "=";
+  var bin = atob(str), out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/* ================= 模式判斷 ================= */
+var params = new URLSearchParams(location.search);
+var IS_DISPLAY = params.get("role") === "display";
+var fragParams = new URLSearchParams(location.hash.replace(/^#/, ""));
+var cryptoOK = !!(window.crypto && crypto.subtle && crypto.getRandomValues);
+
+/* ================= 加密（AES-GCM） ================= */
+var aesKey = null;         /* CryptoKey */
+var keyB64 = null;         /* 放進公播連結 fragment 的鑰匙 */
+function importKey(rawBytes){
+  return crypto.subtle.importKey("raw", rawBytes, { name:"AES-GCM" }, true, ["encrypt","decrypt"]);
+}
+function encryptJSON(obj){
+  var iv = crypto.getRandomValues(new Uint8Array(12));
+  var data = new TextEncoder().encode(JSON.stringify(obj));
+  return crypto.subtle.encrypt({ name:"AES-GCM", iv:iv }, aesKey, data).then(function(ct){
+    var buf = new Uint8Array(12 + ct.byteLength);
+    buf.set(iv, 0); buf.set(new Uint8Array(ct), 12);
+    return JSON.stringify({ v:1, d:b64urlEncode(buf) });
+  });
+}
+function decryptJSON(payloadStr){
+  var env;
+  try { env = JSON.parse(payloadStr); } catch(e){ return Promise.reject(e); }
+  if (!env || env.v !== 1 || !env.d) return Promise.reject(new Error("bad envelope"));
+  var buf = b64urlDecode(env.d);
+  var iv = buf.slice(0,12), ct = buf.slice(12);
+  return crypto.subtle.decrypt({ name:"AES-GCM", iv:iv }, aesKey, ct).then(function(pt){
+    return JSON.parse(new TextDecoder().decode(pt));
+  });
+}
+
+/* ================= MQTT 雙中繼 ================= */
+var BROKERS = [
+  { name:"Eclipse",   url:"wss://mqtt.eclipseprojects.io:443/mqtt" },
+  { name:"EMQX",      url:"wss://broker.emqx.io:8084/mqtt" },
+  { name:"HiveMQ",    url:"wss://broker.hivemq.com:8884/mqtt" },
+  { name:"Mosquitto", url:"wss://test.mosquitto.org:8081/mqtt" }
+];
+var room = null;
+var topic = null;
+var slots = [null, null];        /* 兩條中繼連線 */
+var seenIds = {};                /* 訊息去重 */
+var seenOrder = [];
+var onMessage = null;            /* 由主持人/公播各自設定 */
+var connEl = null;
+
+function topicFor(r){ return "muse-gift-draw/v1/" + r; }
+function markSeen(id){
+  if (seenIds[id]) return true;
+  seenIds[id] = 1; seenOrder.push(id);
+  if (seenOrder.length > 300){ delete seenIds[seenOrder.shift()]; }
+  return false;
+}
+function connectedCount(){
+  return slots.filter(function(s){ return s && s.client && s.client.connected; }).length;
+}
+function updateConnUI(){
+  if (!connEl) return;
+  var n = connectedCount();
+  var names = slots.filter(function(s){ return s && s.client && s.client.connected; })
+                   .map(function(s){ return s.broker.name; }).join(" + ");
+  var text = connEl.querySelector(".conn-text");
+  connEl.classList.remove("ok","bad");
+  if (!cryptoOK){ text.textContent = "加密不可用，公播同步已停用"; connEl.classList.add("bad"); return; }
+  if (typeof mqtt === "undefined"){ text.textContent = "連線元件載入失敗，公播同步不可用（本機抽籤不受影響）"; connEl.classList.add("bad"); return; }
+  if (n >= 2){ text.textContent = "公播同步連線中（雙中繼：" + names + "）"; connEl.classList.add("ok"); }
+  else if (n === 1){ text.textContent = "公播同步連線中（" + names + "，另一條中繼重連中）"; connEl.classList.add("ok"); }
+  else { text.textContent = "公播中繼連線中…（網路不穩時會自動重連）"; }
+}
+function connectSlot(slotIdx, brokerIdx, attempt){
+  if (!cryptoOK || typeof mqtt === "undefined" || !topic) { updateConnUI(); return; }
+  var broker = BROKERS[brokerIdx % BROKERS.length];
+  var client;
+  try {
+    client = mqtt.connect(broker.url, {
+      clientId: "gift-" + (IS_DISPLAY ? "d-" : "h-") + randCode(10),
+      clean: true,
+      connectTimeout: 8000,
+      reconnectPeriod: 0,          /* 自己控制換中繼重連 */
+      keepalive: 30
+    });
+  } catch(e){
+    scheduleReconnect(slotIdx, brokerIdx + 1, attempt + 1);
+    return;
+  }
+  var slot = { client: client, broker: broker, brokerIdx: brokerIdx, dead:false };
+  slots[slotIdx] = slot;
+
+  client.on("connect", function(){
+    client.subscribe(topic, { qos: 1 });
+    updateConnUI();
+    if (onConnect) onConnect();
+  });
+  client.on("message", function(t, payload){
+    if (t !== topic) return;
+    decryptJSON(payload.toString()).then(function(msg){
+      if (!msg || !msg.id || markSeen(msg.id)) return;
+      if (onMessage) onMessage(msg);
+    }).catch(function(){ /* 解不開的訊息直接忽略 */ });
+  });
+  var fail = function(){
+    if (slot.dead) return;
+    slot.dead = true;
+    try { client.end(true); } catch(e){}
+    if (slots[slotIdx] === slot) slots[slotIdx] = null;
+    updateConnUI();
+    scheduleReconnect(slotIdx, brokerIdx + 1, attempt + 1);
+  };
+  client.on("close", fail);
+  client.on("offline", fail);
+  client.on("error", function(){ /* close 會接著觸發 */ });
+}
+function scheduleReconnect(slotIdx, nextBrokerIdx, attempt){
+  var delay = Math.min(1500 * Math.pow(1.6, Math.min(attempt, 5)), 12000);
+  setTimeout(function(){
+    if (!topic) return;
+    /* 避免兩條連到同一台中繼：若另一條已在用這台，跳下一台 */
+    var other = slots[1 - slotIdx];
+    var idx = nextBrokerIdx;
+    if (other && other.client && other.client.connected && other.brokerIdx % BROKERS.length === idx % BROKERS.length) idx++;
+    connectSlot(slotIdx, idx, attempt);
+  }, delay);
+}
+var onConnect = null;
+function startSync(){
+  topic = topicFor(room);
+  connectSlot(0, 0, 0);
+  setTimeout(function(){ connectSlot(1, 1, 0); }, 400);
+  updateConnUI();
+}
+function stopSync(){
+  slots.forEach(function(s, i){
+    if (s){ s.dead = true; try { s.client.end(true); } catch(e){} slots[i] = null; }
+  });
+  topic = null;
+}
+function publish(msg){
+  if (!cryptoOK || !aesKey || !topic) return;
+  msg.id = randCode(12) + Date.now().toString(36);
+  markSeen(msg.id);
+  encryptJSON(msg).then(function(payload){
+    slots.forEach(function(s){
+      if (s && s.client && s.client.connected) s.client.publish(topic, payload, { qos: 1 });
+    });
+  }).catch(function(){});
+}
+
+/* ================= 撒花 ================= */
+var confettiCtx = null, confettiParts = [], confettiRunning = false;
+function fireConfetti(){
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var cv = $("confetti");
+  cv.width = innerWidth; cv.height = innerHeight;
+  confettiCtx = cv.getContext("2d");
+  var colors = ["#ff5d73","#ffc93c","#2ec4b6","#7b2ff7","#ff8fab","#ffffff"];
+  for (var i = 0; i < 130; i++){
+    confettiParts.push({
+      x: innerWidth/2 + (Math.random()-0.5)*innerWidth*0.5,
+      y: innerHeight*0.32,
+      vx: (Math.random()-0.5)*13,
+      vy: -(Math.random()*11 + 5),
+      w: Math.random()*9 + 5, h: Math.random()*6 + 4,
+      rot: Math.random()*Math.PI, vr: (Math.random()-0.5)*0.3,
+      color: colors[i % colors.length], life: 1
+    });
+  }
+  if (!confettiRunning){ confettiRunning = true; requestAnimationFrame(confettiTick); }
+}
+function confettiTick(){
+  var cv = $("confetti"), ctx = confettiCtx;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  confettiParts = confettiParts.filter(function(p){ return p.life > 0 && p.y < cv.height + 30; });
+  confettiParts.forEach(function(p){
+    p.x += p.vx; p.y += p.vy; p.vy += 0.32; p.vx *= 0.99; p.rot += p.vr; p.life -= 0.008;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+    ctx.globalAlpha = Math.max(p.life,0); ctx.fillStyle = p.color;
+    ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+  });
+  if (confettiParts.length){ requestAnimationFrame(confettiTick); }
+  else { confettiRunning = false; ctx.clearRect(0,0,cv.width,cv.height); }
+}
+
+/* ================= 共用渲染 ================= */
+function stageHTML(state){
+  /* state: {phase, orderNames, pos, revealed, currentDrawer, currentOwner, total} */
+  if (state.phase === "setup"){
+    return '<div class="gift-anim">🎁</div>' +
+      '<div class="turn-label">準備中</div>' +
+      '<div class="big-name" style="font-size:clamp(34px,8vw,56px)">等待主持人開始</div>' +
+      '<p class="hint">主持人設定好名單後，這裡會即時顯示輪到誰抽籤。</p>';
+  }
+  if (state.phase === "done"){
+    return '<div class="final-banner"><div class="trophy">🏆🎉</div>' +
+      '<h2 style="font-size:clamp(28px,6vw,42px);font-weight:900;margin:4px 0">全部抽完啦！</h2>' +
+      '<p class="hint">每個人都拿到別人的禮物，沒有人抽到自己。<br>完整結果在下方 👇</p></div>';
+  }
+  if (!state.revealed){
+    return '<div class="gift-anim">🎁</div>' +
+      '<div class="turn-label">輪 到</div>' +
+      '<div class="big-name">' + esc(state.currentDrawer) + '</div>' +
+      '<div class="turn-label" style="letter-spacing:2px">抽 籤 ！</div>' +
+      '<p class="hint">請 <b>' + esc(state.currentDrawer) + '</b> 上台，準備抽出禮物的主人</p>';
+  }
+  return '<div class="turn-label">' + esc(state.currentDrawer) + ' 抽 到 了</div>' +
+    '<div class="big-name reveal">' + esc(state.currentOwner) + '</div>' +
+    '<p class="hint">🎉 請 <b>' + esc(state.currentOwner) + '</b> 把你帶來的禮物<br>親手遞給 <b>' + esc(state.currentDrawer) + '</b>！</p>';
+}
+function chipsHTML(state){
+  if (!state.orderNames || !state.orderNames.length) return "";
+  return state.orderNames.map(function(name, i){
+    var cls = "chip";
+    var mark = "";
+    if (state.phase === "done" || i < state.pos || (i === state.pos && state.revealed)){ cls += " done"; mark = " ✓"; }
+    else if (i === state.pos && state.phase === "playing"){ cls += " current"; mark = " 👈"; }
+    return '<span class="' + cls + '"><span class="ord">' + (i+1) + '</span>' + esc(name) + mark + '</span>';
+  }).join("");
+}
+function resultsHTML(results){
+  return results.map(function(r){
+    return '<li><span>' + esc(r.drawer) + '</span><span class="arrow">➜</span>' +
+      '<span class="gift-ic">🎁</span><span>' + esc(r.owner) + ' 的禮物</span></li>';
+  }).join("");
+}
+function progressOf(state){
+  var total = state.total || 0;
+  var done = state.results ? state.results.length : 0;
+  return { done: done, total: total, pct: total ? Math.round(done/total*100) : 0 };
+}
+
+/* ============================================================
+   公播模式
+============================================================ */
+if (IS_DISPLAY){
+  document.body.classList.add("display");
+  $("hostView").classList.add("hidden");
+  $("displayView").classList.remove("hidden");
+  connEl = $("displayConn");
+  room = (params.get("room") || "").toUpperCase();
+  keyB64 = fragParams.get("k");
+
+  var dState = { phase:"setup", orderNames:[], pos:0, revealed:false, results:[], total:0, currentDrawer:"", currentOwner:"" };
+  var gotState = false;
+
+  function renderDisplay(){
+    $("displayInner").innerHTML = stageHTML(dState);
+    var p = progressOf(dState);
+    $("dProgressFill").style.width = p.pct + "%";
+    $("dProgressText").textContent = p.total ? ("已完成 " + p.done + " / " + p.total + " 人") : "";
+    var hasOrder = dState.orderNames && dState.orderNames.length;
+    $("dOrderCard").classList.toggle("hidden", !hasOrder);
+    if (hasOrder) $("dOrderChips").innerHTML = chipsHTML(dState);
+    $("dResultCard").classList.toggle("hidden", dState.phase === "setup");
+    $("dResultTitle").textContent = dState.phase === "done" ? "🏆 完整結果總覽" : "🎁 已揭曉結果";
+    $("dResultList").innerHTML = resultsHTML(dState.results || []);
+    $("dResultEmpty").classList.toggle("hidden", !!(dState.results && dState.results.length));
+  }
+  renderDisplay();
+
+  $("fsBtn").addEventListener("click", function(){
+    if (document.fullscreenElement){ document.exitFullscreen().catch(function(){}); }
+    else if (document.documentElement.requestFullscreen){ document.documentElement.requestFullscreen().catch(function(){}); }
+  });
+
+  if (!room || !keyB64){
+    $("displayInner").innerHTML = '<div class="gift-anim">🔗</div><div class="big-name" style="font-size:clamp(30px,7vw,48px)">連結不完整</div><p class="hint">請重新掃主持人畫面上的公播 QR Code。</p>';
+    connEl.querySelector(".conn-text").textContent = "缺少房間資訊";
+    connEl.classList.add("bad");
+  } else if (!cryptoOK){
+    $("displayInner").innerHTML = '<div class="gift-anim">🔒</div><div class="big-name" style="font-size:clamp(30px,7vw,48px)">瀏覽器不支援加密</div><p class="hint">公播同步需要加密連線，請改用較新的瀏覽器開啟。</p>';
+    updateConnUI();
+  } else {
+    importKey(b64urlDecode(keyB64)).then(function(k){
+      aesKey = k;
+      onMessage = function(msg){
+        if (msg.type !== "state" || !msg.state) return;
+        var prevRevealed = dState.revealed, prevPos = dState.pos, prevPhase = dState.phase;
+        dState = msg.state;
+        gotState = true;
+        renderDisplay();
+        if ((dState.revealed && (!prevRevealed || dState.pos !== prevPos)) ||
+            (dState.phase === "done" && prevPhase !== "done")) fireConfetti();
+      };
+      onConnect = function(){ publish({ type:"hello" }); };
+      startSync();
+      setInterval(function(){ if (!gotState) publish({ type:"hello" }); }, 6000);
+    }).catch(function(){
+      connEl.querySelector(".conn-text").textContent = "鑰匙無效，請重新掃 QR Code";
+      connEl.classList.add("bad");
+    });
+  }
+  return;
+}
+
+/* ============================================================
+   主持人模式
+============================================================ */
+connEl = $("hostConn");
+var LS_NAMES = "giftDraw.names.v1";
+var LS_ROOM  = "giftDraw.room.v1";
+var MAX_PEOPLE = 20, MIN_PEOPLE = 2;
+
+var game = null;
+/* game = { names, order:[idx], pairing:[ownerIdx per person], pos, revealed, results:[{drawer,owner}] } */
+var phase = "setup";   /* setup | playing | done */
+
+/* ---------- 名單編輯 ---------- */
+function loadNames(){
+  try {
+    var raw = localStorage.getItem(LS_NAMES);
+    if (raw){ var arr = JSON.parse(raw); if (Array.isArray(arr) && arr.length >= MIN_PEOPLE) return arr.slice(0, MAX_PEOPLE); }
+  } catch(e){}
+  return ["","","",""];
+}
+function saveNames(){
+  try { localStorage.setItem(LS_NAMES, JSON.stringify(readInputsRaw())); } catch(e){}
+}
+function readInputsRaw(){
+  return Array.prototype.map.call(document.querySelectorAll("#nameList input"), function(i){ return i.value; });
+}
+function renderNameRows(names){
+  var list = $("nameList");
+  list.innerHTML = "";
+  names.forEach(function(name, i){
+    var row = document.createElement("div");
+    row.className = "name-row";
+    row.innerHTML = '<span class="num">' + (i+1) + '</span>' +
+      '<input type="text" maxlength="20" placeholder="參加者名字" autocomplete="off" value="' + esc(name) + '">' +
+      '<button type="button" class="del" aria-label="刪除這位">✕</button>';
+    var input = row.querySelector("input");
+    input.addEventListener("input", function(){ saveNames(); updateCount(); });
+    row.querySelector(".del").addEventListener("click", function(){
+      var cur = readInputsRaw();
+      if (cur.length <= MIN_PEOPLE){ setErr("至少要保留 " + MIN_PEOPLE + " 人喔"); return; }
+      cur.splice(i, 1);
+      renderNameRows(cur); saveNames(); updateCount();
+    });
+    list.appendChild(row);
+  });
+  updateCount();
+}
+function updateCount(){
+  var raw = readInputsRaw();
+  var filled = raw.filter(function(s){ return s.trim(); }).length;
+  $("countText").textContent = "目前 " + filled + " 人（欄位 " + raw.length + " 個）";
+  $("addBtn").disabled = raw.length >= MAX_PEOPLE;
+}
+function setErr(msg){ $("setupErr").textContent = msg || ""; }
+
+$("addBtn").addEventListener("click", function(){
+  var cur = readInputsRaw();
+  if (cur.length >= MAX_PEOPLE){ setErr("最多 " + MAX_PEOPLE + " 人"); return; }
+  cur.push("");
+  renderNameRows(cur); saveNames();
+  var inputs = document.querySelectorAll("#nameList input");
+  inputs[inputs.length - 1].focus();
+});
+$("clearBtn").addEventListener("click", function(){
+  renderNameRows(["","","",""]); saveNames(); setErr("");
+});
+renderNameRows(loadNames());
+
+/* ---------- 房間與 QR ---------- */
+function displayLink(){
+  var base = location.href.split("?")[0].split("#")[0];
+  return base + "?room=" + room + "&role=display#k=" + keyB64;
+}
+function renderQR(){
+  $("roomCodeText").textContent = room || "------";
+  var box = $("qrImg");
+  box.innerHTML = "";
+  if (!cryptoOK || !keyB64){
+    box.innerHTML = '<div style="color:#c9184a;font-weight:700;padding:20px">加密不可用，無法產生公播連結</div>';
+    $("displayLinkText").textContent = "";
+    return;
+  }
+  var link = displayLink();
+  $("displayLinkText").textContent = link;
+  if (typeof QRCode !== "undefined"){
+    new QRCode(box, { text: link, width: 232, height: 232, correctLevel: QRCode.CorrectLevel.M });
+  } else {
+    box.innerHTML = '<div style="color:#7a6a99;font-weight:700;padding:20px">QR Code 元件載入失敗<br>請改用下方連結在平板開啟</div>';
+  }
+}
+$("qrToggle").addEventListener("click", function(){
+  var box = $("qrBox");
+  var open = box.classList.toggle("open");
+  this.textContent = open ? "收起公播 QR Code" : "顯示公播 QR Code";
+  if (open) renderQR();
+});
+$("copyLinkBtn").addEventListener("click", function(){
+  var link = displayLink();
+  var done = function(){ $("copyMsg").textContent = "✅ 已複製，傳到平板上開啟也可以"; setTimeout(function(){ $("copyMsg").textContent=""; }, 3000); };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(link).then(done).catch(function(){ $("copyMsg").textContent = "複製失敗，請長按下方連結複製"; });
+  } else {
+    $("copyMsg").textContent = "請長按下方連結複製";
+  }
+});
+$("newRoomBtn").addEventListener("click", function(){
+  initRoom(true).then(function(){
+    renderQR();
+    $("copyMsg").textContent = "已換新房間，平板要重新掃一次 QR Code";
+    setTimeout(function(){ $("copyMsg").textContent=""; }, 4000);
+  });
+});
+
+function initRoom(forceNew){
+  if (!cryptoOK){
+    room = randCode(6); keyB64 = null;
+    $("cryptoWarn").classList.remove("hidden");
+    updateConnUI();
+    return Promise.resolve();
+  }
+  var stored = null;
+  if (!forceNew){
+    try { stored = JSON.parse(localStorage.getItem(LS_ROOM) || "null"); } catch(e){}
+  }
+  var setup = function(r, rawKey){
+    room = r; keyB64 = b64urlEncode(rawKey);
+    try { localStorage.setItem(LS_ROOM, JSON.stringify({ room: room, k: keyB64 })); } catch(e){}
+    return importKey(rawKey).then(function(k){
+      aesKey = k;
+      stopSync();
+      startSync();
+      publishState();
+    });
+  };
+  if (stored && stored.room && stored.k){
+    return setup(stored.room, b64urlDecode(stored.k)).catch(function(){
+      return setup(randCode(6), crypto.getRandomValues(new Uint8Array(32)));
+    });
+  }
+  return setup(randCode(6), crypto.getRandomValues(new Uint8Array(32)));
+}
+
+/* ---------- 遊戲狀態與同步 ---------- */
+function publicState(){
+  if (!game || phase === "setup"){
+    return { phase:"setup", orderNames:[], pos:0, revealed:false, results:[], total:0, currentDrawer:"", currentOwner:"" };
+  }
+  var drawerIdx = game.order[game.pos];
+  var ownerIdx = game.pairing[drawerIdx];
+  return {
+    phase: phase,
+    orderNames: game.order.map(function(i){ return game.names[i]; }),
+    pos: game.pos,
+    revealed: game.revealed,
+    results: game.results.slice(),
+    total: game.names.length,
+    currentDrawer: phase === "playing" ? game.names[drawerIdx] : "",
+    /* 未揭曉前絕不送出配對 */
+    currentOwner: (phase === "playing" && game.revealed) ? game.names[ownerIdx] : ""
+  };
+}
+function publishState(){
+  publish({ type:"state", state: publicState() });
+}
+onMessage = function(msg){
+  if (msg.type === "hello") publishState();
+};
+onConnect = function(){ publishState(); };
+setInterval(function(){ if (aesKey) publishState(); }, 8000);   /* 心跳：晚加入的公播也能跟上 */
+
+function renderGame(){
+  var st = publicState();
+  var inGame = phase !== "setup";
+  $("setupCard").classList.toggle("hidden", inGame);
+  $("stageCard").classList.toggle("hidden", !inGame);
+  $("orderCard").classList.toggle("hidden", !inGame);
+  $("resultCard").classList.toggle("hidden", !inGame);
+  $("abortRow").classList.toggle("hidden", phase !== "playing");
+  if (!inGame) return;
+
+  $("stageInner").innerHTML = stageHTML(st);
+  var p = progressOf(st);
+  $("progressFill").style.width = p.pct + "%";
+  $("progressText").textContent = "已完成 " + p.done + " / " + p.total + " 人";
+  $("orderChips").innerHTML = chipsHTML(st);
+  $("resultTitle").textContent = phase === "done" ? "🏆 完整結果總覽" : "🎁 已揭曉結果";
+  $("resultList").innerHTML = resultsHTML(st.results);
+  $("resultEmpty").classList.toggle("hidden", st.results.length > 0);
+  $("doneBtns").classList.toggle("hidden", phase !== "done");
+
+  var btns = $("stageBtns");
+  btns.innerHTML = "";
+  if (phase === "playing" && !game.revealed){
+    var b = document.createElement("button");
+    b.className = "btn-main"; b.type = "button";
+    b.textContent = "🎲 " + st.currentDrawer + "，抽籤！";
+    b.addEventListener("click", reveal);
+    btns.appendChild(b);
+  } else if (phase === "playing" && game.revealed){
+    var last = game.pos >= game.names.length - 1;
+    var b2 = document.createElement("button");
+    b2.className = "btn-main"; b2.type = "button";
+    b2.textContent = last ? "🏆 看完整結果" : "➡️ 下一位：" + game.names[game.order[game.pos + 1]];
+    b2.addEventListener("click", next);
+    btns.appendChild(b2);
+  }
+}
+
+function startGame(names){
+  var n = names.length;
+  var order = shuffle(names.map(function(_, i){ return i; }));
+  game = {
+    names: names,
+    order: order,
+    pairing: derangement(n),
+    pos: 0,
+    revealed: false,
+    results: []
+  };
+  phase = "playing";
+  renderGame();
+  publishState();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function reveal(){
+  if (!game || phase !== "playing" || game.revealed) return;
+  var drawerIdx = game.order[game.pos];
+  var ownerIdx = game.pairing[drawerIdx];
+  game.revealed = true;
+  game.results.push({ drawer: game.names[drawerIdx], owner: game.names[ownerIdx] });
+  renderGame();
+  publishState();
+  fireConfetti();
+}
+function next(){
+  if (!game || phase !== "playing" || !game.revealed) return;
+  if (game.pos >= game.names.length - 1){
+    phase = "done";
+    renderGame();
+    publishState();
+    fireConfetti();
+    setTimeout(fireConfetti, 450);
+  } else {
+    game.pos++;
+    game.revealed = false;
+    renderGame();
+    publishState();
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function backToSetup(){
+  phase = "setup";
+  game = null;
+  renderGame();
+  publishState();
+}
+
+$("startBtn").addEventListener("click", function(){
+  var names = readInputsRaw().map(function(s){ return s.trim(); }).filter(Boolean);
+  if (names.length < MIN_PEOPLE){ setErr("至少要有 " + MIN_PEOPLE + " 位參加者才能抽籤喔"); return; }
+  var seen = {}, dup = null;
+  names.forEach(function(n){ if (seen[n]) dup = n; seen[n] = 1; });
+  if (dup){ setErr("名字重複了：「" + dup + "」出現兩次，請改成不同名字（例如加姓氏）"); return; }
+  setErr("");
+  saveNames();
+  startGame(names);
+});
+$("againBtn").addEventListener("click", function(){
+  if (game) startGame(game.names.slice());
+});
+$("editBtn").addEventListener("click", backToSetup);
+var abortArmed = false, abortTimer = null;
+$("abortBtn").addEventListener("click", function(){
+  if (!abortArmed){
+    abortArmed = true;
+    this.textContent = "確定中止？本輪結果會消失，再按一次確認";
+    var btn = this;
+    abortTimer = setTimeout(function(){ abortArmed = false; btn.textContent = "中止本輪，回到編輯名單"; }, 3500);
+    return;
+  }
+  clearTimeout(abortTimer); abortArmed = false;
+  this.textContent = "中止本輪，回到編輯名單";
+  backToSetup();
+});
+
+initRoom(false);
+updateConnUI();
+})();
+</script>
+</body>
+</html>
