@@ -57,6 +57,21 @@
   .btn-ghost{ background:#efe7ff; color:var(--ink); }
   .btn-sun{ background:var(--sun); color:#5a3d00; }
   .btn-sm{ min-height:40px; padding:8px 16px; font-size:14px; }
+  /* 公播大按鈕：輪到的人直接在平板上按 */
+  .btn-display{
+    width:100%; min-height:92px; padding:20px 24px; border-radius:26px;
+    font-size:clamp(26px,5.5vw,40px); line-height:1.25; color:#fff;
+    background:linear-gradient(135deg,var(--coral),#ff8a5c);
+    box-shadow:0 12px 28px rgba(255,93,115,.5);
+  }
+  .btn-display.next{ background:linear-gradient(135deg,var(--grape),#b04dff); box-shadow:0 12px 28px rgba(123,47,247,.45); }
+  .btn-display:disabled{ background:#cbbde8; color:#5d4a86; box-shadow:none; opacity:1; }
+  .display-btn-note{ color:var(--muted); font-size:14px; font-weight:700; margin:10px 0 0; min-height:20px; }
+  .presence{
+    margin:12px 0 0; padding:10px 14px; border-radius:14px; font-weight:700; font-size:15px;
+    background:#efe7ff; color:var(--muted); text-align:center; line-height:1.55;
+  }
+  .presence.on{ background:#d9f6f1; color:#0b6e63; }
   .row-btns{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
   .row-btns > button{ flex:1 1 auto; }
 
@@ -164,12 +179,18 @@
   .final-banner .trophy{ font-size:60px; line-height:1.2; }
   .final-banner h2{ font-size:28px; margin:4px 0; }
 
-  /* 公播 */
-  body.display .wrap{ max-width:1100px; padding-top:28px; }
-  .display-stage .big-name{ font-size:clamp(72px,17vw,150px); }
+  /* 公播（舞台壓縮一點，讓抽籤大按鈕在平板橫向也不用捲動就按得到） */
+  body.display .wrap{ max-width:1100px; padding-top:14px; }
+  body.display .hero{ padding:4px 0 2px; }
+  body.display .hero .gifts{ font-size:32px; }
+  body.display .hero h1{ font-size:clamp(28px,5vw,40px); margin:4px 0 2px; }
+  .display-stage{ padding:18px 20px 20px; margin-top:12px; }
+  .display-stage .big-name{ font-size:clamp(64px,13vw,118px); }
   .display-stage .turn-label{ font-size:clamp(18px,3.4vw,26px); }
   .display-stage .hint{ font-size:clamp(16px,3vw,22px); }
-  .display-stage .gift-anim{ font-size:clamp(64px,12vw,110px); }
+  .display-stage .gift-anim{ font-size:clamp(48px,8vw,76px); }
+  .display-stage .progress-track{ margin-top:12px; }
+  .display-stage .btn-display{ min-height:84px; }
   .fs-btn{
     position:fixed; right:14px; bottom:calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
     background:rgba(255,255,255,.16); color:#fff; backdrop-filter:blur(6px);
@@ -225,13 +246,14 @@
   <!-- 公播 QR -->
   <section class="card">
     <h2>📺 平板公播</h2>
-    <p class="sub">用平板或電視掃 QR Code，就能同步看到「現在輪到誰」和抽籤結果，公播畫面只有顯示、不能操作。</p>
+    <p class="sub">用平板掃 QR Code 後，抽籤按鈕就在公播畫面上：輪到誰，誰就直接在平板上按，不用把主持人手機輪流傳下去。主持人手機上的按鈕保留當備援。</p>
     <button id="qrToggle" class="btn-teal" type="button" style="width:100%">顯示公播 QR Code</button>
+    <p id="displayPresence" class="presence">📺 公播平板：尚未連線（平板掃 QR Code 後，這裡會顯示已連線）</p>
     <div id="qrBox">
       <div style="height:16px"></div>
       <div id="qrImg"></div>
       <div class="room-code">房間碼 <span id="roomCodeText"></span></div>
-      <p class="sub" style="margin:0">平板掃碼後放著就好，主持人這邊按抽籤，公播會即時跟上。</p>
+      <p class="sub" style="margin:0">主持人設定好名單、按開始後，輪到的人直接在平板上按大按鈕抽籤，結果會即時同步回主持人手機。</p>
       <div class="row-btns">
         <button id="copyLinkBtn" class="btn-ghost btn-sm" type="button">複製公播連結</button>
         <button id="newRoomBtn" class="btn-ghost btn-sm" type="button">換新房間</button>
@@ -284,6 +306,7 @@
     <div id="displayInner"></div>
     <div class="progress-track"><div id="dProgressFill" class="progress-fill"></div></div>
     <div id="dProgressText" class="progress-text"></div>
+    <div id="dStageBtns" style="margin-top:18px"></div>
   </section>
   <section id="dOrderCard" class="card hidden">
     <h2>🎯 上場順序</h2>
@@ -600,7 +623,7 @@ function stageHTML(state){
       '<div class="turn-label">輪 到</div>' +
       '<div class="big-name">' + esc(state.currentDrawer) + '</div>' +
       '<div class="turn-label" style="letter-spacing:2px">抽 籤 ！</div>' +
-      '<p class="hint">請 <b>' + esc(state.currentDrawer) + '</b> 上台，準備抽出禮物的主人</p>';
+      '<p class="hint">請 <b>' + esc(state.currentDrawer) + '</b> 到平板前，按下大按鈕抽籤！</p>';
   }
   return '<div class="turn-label">' + esc(state.currentDrawer) + ' 抽 到 了</div>' +
     '<div class="big-name reveal">' + esc(state.currentOwner) + '</div>' +
@@ -639,10 +662,94 @@ if (IS_DISPLAY){
   room = (params.get("room") || "").toUpperCase();
   keyB64 = fragParams.get("k");
 
-  var dState = { phase:"setup", orderNames:[], pos:0, revealed:false, results:[], total:0, currentDrawer:"", currentOwner:"" };
+  var dState = { phase:"setup", orderNames:[], pos:0, revealed:false, results:[], total:0, currentDrawer:"", currentOwner:"", roundId:null, seq:0 };
   var gotState = false;
+  var lastStateAt = 0;          /* 最後一次收到主持人狀態的時間 */
+  var actionLocked = false;     /* 按下後鎖定，直到主持人回傳新狀態（防連點） */
+  var lockedRound = null, lockedSeq = null, lockTimer = null;
+  var lastRenderKey = "";
 
+  /* 主持人是否在線：中繼有連上，且最近有收到主持人的狀態心跳 */
+  function hostFresh(){
+    return gotState && connectedCount() > 0 && (Date.now() - lastStateAt < 11000);
+  }
+  function unlockAction(){
+    actionLocked = false; lockedRound = null; lockedSeq = null;
+    if (lockTimer){ clearTimeout(lockTimer); lockTimer = null; }
+  }
+  /* 送指令給主持人：帶上「我看到的階段」當預期序號，
+     主持人只接受與目前階段完全吻合的指令，過期/重複指令會被忽略。
+     公播手上沒有未揭曉配對，指令裡也只有動作與階段資訊。 */
+  function sendAction(action){
+    if (actionLocked || !hostFresh()) return;
+    if (dState.phase !== "playing") return;
+    if (action === "reveal" && dState.revealed) return;
+    if (action === "next" && !dState.revealed) return;
+    actionLocked = true;
+    lockedRound = dState.roundId;
+    lockedSeq = dState.seq;
+    renderDisplay();
+    publish({
+      type: "action",
+      action: action,
+      expect: {
+        roundId: dState.roundId,
+        seq: dState.seq,
+        phase: dState.phase,
+        pos: dState.pos,
+        revealed: dState.revealed
+      }
+    });
+    /* 主持人沒回新狀態（指令遺失/斷線）時，7 秒後解鎖讓人可以再按一次 */
+    lockTimer = setTimeout(function(){ unlockAction(); renderDisplay(); }, 7000);
+  }
+  function renderDisplayBtn(){
+    var box = $("dStageBtns");
+    box.innerHTML = "";
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-display";
+    var note = document.createElement("p");
+    note.className = "display-btn-note";
+    var fresh = hostFresh();
+
+    if (!fresh){
+      btn.disabled = true;
+      btn.textContent = "⏳ 等待連線主持人…";
+      note.textContent = gotState
+        ? "與主持人的連線中斷，自動重連中，連上後按鈕會自動亮起"
+        : "正在連線主持人，連上後按鈕會自動亮起";
+    } else if (dState.phase === "setup"){
+      btn.disabled = true;
+      btn.textContent = "🎁 等待主持人開始抽籤";
+      note.textContent = "主持人設定好名單、按下開始後，輪到的人就能在這台平板上抽籤";
+    } else if (dState.phase === "done"){
+      btn.disabled = true;
+      btn.className = "btn-display next";
+      btn.textContent = "🎉 全部抽完啦！";
+      note.textContent = "想再抽一次或換名單，請主持人在手機上操作";
+    } else if (!dState.revealed){
+      btn.disabled = actionLocked;
+      btn.textContent = actionLocked ? "⏳ 已送出，等待同步…" : "🎲 " + dState.currentDrawer + "，抽籤！";
+      note.textContent = actionLocked ? "" : "請 " + dState.currentDrawer + " 按下大按鈕，揭曉抽到誰的禮物";
+      btn.addEventListener("click", function(){ sendAction("reveal"); });
+    } else {
+      var last = dState.pos >= dState.total - 1;
+      btn.disabled = actionLocked;
+      btn.className = "btn-display next";
+      btn.textContent = actionLocked ? "⏳ 已送出，等待同步…"
+        : (last ? "🏆 看完整結果" : "➡️ 下一位：" + (dState.orderNames[dState.pos + 1] || ""));
+      note.textContent = actionLocked ? "" : (last ? "按下去看大家的完整結果" : "禮物遞完後，按下換下一位上場");
+      btn.addEventListener("click", function(){ sendAction("next"); });
+    }
+    box.appendChild(btn);
+    box.appendChild(note);
+  }
   function renderDisplay(){
+    /* 心跳每幾秒就來一次，狀態沒變就不重畫，避免按鈕在手指下被換掉 */
+    var key = JSON.stringify(dState) + "|" + hostFresh() + "|" + actionLocked;
+    if (key === lastRenderKey) return;
+    lastRenderKey = key;
     $("displayInner").innerHTML = stageHTML(dState);
     var p = progressOf(dState);
     $("dProgressFill").style.width = p.pct + "%";
@@ -654,8 +761,11 @@ if (IS_DISPLAY){
     $("dResultTitle").textContent = dState.phase === "done" ? "🏆 完整結果總覽" : "🎁 已揭曉結果";
     $("dResultList").innerHTML = resultsHTML(dState.results || []);
     $("dResultEmpty").classList.toggle("hidden", !!(dState.results && dState.results.length));
+    renderDisplayBtn();
   }
   renderDisplay();
+  /* 連線狀態變化（斷線/重連）時即時更新按鈕可用狀態 */
+  setInterval(renderDisplay, 1000);
 
   $("fsBtn").addEventListener("click", function(){
     if (document.fullscreenElement){ document.exitFullscreen().catch(function(){}); }
@@ -677,13 +787,18 @@ if (IS_DISPLAY){
         var prevRevealed = dState.revealed, prevPos = dState.pos, prevPhase = dState.phase;
         dState = msg.state;
         gotState = true;
+        lastStateAt = Date.now();
+        /* 主持人回傳了新階段（序號或輪次變了）→ 解鎖按鈕 */
+        if (actionLocked && (dState.roundId !== lockedRound || dState.seq !== lockedSeq)) unlockAction();
         renderDisplay();
         if ((dState.revealed && (!prevRevealed || dState.pos !== prevPos)) ||
             (dState.phase === "done" && prevPhase !== "done")) fireConfetti();
       };
       onConnect = function(){ publish({ type:"hello" }); };
       startSync();
-      setInterval(function(){ if (!gotState) publish({ type:"hello" }); }, 6000);
+      /* 定期跟主持人打招呼：主持人靠這個顯示「公播已連線」，
+         也讓晚加入/重連的公播馬上拿到目前階段 */
+      setInterval(function(){ publish({ type:"hello" }); }, 4000);
     }).catch(function(){
       connEl.querySelector(".conn-text").textContent = "鑰匙無效，請重新掃 QR Code";
       connEl.classList.add("bad");
@@ -760,6 +875,9 @@ function restoreGame(){
       if (!g.results[k] || g.results[k].drawer !== g.names[drawerIdx] ||
           g.results[k].owner !== g.names[g.pairing[drawerIdx]]) return;
     }
+    /* 指令序號（舊版存檔沒有）：補上，讓公播指令驗證能運作 */
+    if (typeof g.roundId !== "string" || !g.roundId) g.roundId = randCode(10);
+    if (!Number.isInteger(g.seq) || g.seq < 0) g.seq = expected;
     game = g;
     phase = saved.phase;
   } catch(e){
@@ -997,7 +1115,7 @@ function initRoom(forceNew){
 /* ---------- 遊戲狀態與同步 ---------- */
 function publicState(){
   if (!game || phase === "setup"){
-    return { phase:"setup", orderNames:[], pos:0, revealed:false, results:[], total:0, currentDrawer:"", currentOwner:"" };
+    return { phase:"setup", orderNames:[], pos:0, revealed:false, results:[], total:0, currentDrawer:"", currentOwner:"", roundId:null, seq:0 };
   }
   var drawerIdx = game.order[game.pos];
   var ownerIdx = game.pairing[drawerIdx];
@@ -1010,17 +1128,50 @@ function publicState(){
     total: game.names.length,
     currentDrawer: phase === "playing" ? game.names[drawerIdx] : "",
     /* 未揭曉前絕不送出配對 */
-    currentOwner: (phase === "playing" && game.revealed) ? game.names[ownerIdx] : ""
+    currentOwner: (phase === "playing" && game.revealed) ? game.names[ownerIdx] : "",
+    /* 公播指令驗證用：輪次 + 階段序號，每推進一次序號 +1 */
+    roundId: game.roundId,
+    seq: game.seq
   };
 }
 function publishState(){
   publish({ type:"state", state: publicState() });
 }
+/* 公播平板是否在線（靠公播定期送來的 hello 判斷） */
+var lastDisplaySeen = 0;
+function updateDisplayPresence(){
+  var el = $("displayPresence");
+  if (!el) return;
+  var on = lastDisplaySeen && (Date.now() - lastDisplaySeen < 11000);
+  el.classList.toggle("on", !!on);
+  el.textContent = on
+    ? "📺 公播平板：已連線 ✅ 輪到的人可以直接在平板上按抽籤"
+    : "📺 公播平板：尚未連線（平板掃 QR Code 後，這裡會顯示已連線）";
+}
+setInterval(updateDisplayPresence, 1000);
+
 onMessage = function(msg){
-  if (msg.type === "hello") publishState();
+  if (msg.type === "hello"){
+    lastDisplaySeen = Date.now();
+    updateDisplayPresence();
+    publishState();
+    return;
+  }
+  if (msg.type !== "action") return;
+  /* 公播大按鈕的指令：只接受與目前階段完全吻合的，
+     重複連點、舊指令、主持人已用備援按鈕推進後的過期指令一律忽略，
+     不會跳步或重複揭曉。忽略時回傳目前狀態幫公播重新同步。 */
+  var ex = msg.expect || {};
+  var matches = game && phase === "playing" &&
+    ex.roundId === game.roundId && ex.seq === game.seq &&
+    ex.phase === phase && ex.pos === game.pos && ex.revealed === game.revealed;
+  if (!matches){ publishState(); return; }
+  if (msg.action === "reveal" && !game.revealed) reveal();
+  else if (msg.action === "next" && game.revealed) next();
+  else publishState();
 };
 onConnect = function(){ publishState(); };
-setInterval(function(){ if (aesKey) publishState(); }, 8000);   /* 心跳：晚加入的公播也能跟上 */
+setInterval(function(){ if (aesKey) publishState(); }, 4000);   /* 心跳：晚加入的公播也能跟上，公播也靠它判斷主持人在線 */
 
 function renderGame(){
   var st = publicState();
@@ -1058,6 +1209,12 @@ function renderGame(){
     b2.addEventListener("click", next);
     btns.appendChild(b2);
   }
+  if (phase === "playing"){
+    var note = document.createElement("p");
+    note.className = "display-btn-note";
+    note.textContent = "📺 公播平板上也有大按鈕，輪到的人可以直接在平板按；手機這顆是備援，兩邊按都只會推進一次。";
+    btns.appendChild(note);
+  }
 }
 
 /* 無解時告訴主持人卡在哪裡 */
@@ -1090,7 +1247,9 @@ function startGame(names){
     forbidden: pairs.map(function(pr){ return [names[pr[0]], names[pr[1]]]; }),
     pos: 0,
     revealed: false,
-    results: []
+    results: [],
+    roundId: randCode(10),
+    seq: 0
   };
   phase = "playing";
   saveGame();
@@ -1104,6 +1263,7 @@ function reveal(){
   var drawerIdx = game.order[game.pos];
   var ownerIdx = game.pairing[drawerIdx];
   game.revealed = true;
+  game.seq++;
   game.results.push({ drawer: game.names[drawerIdx], owner: game.names[ownerIdx] });
   saveGame();
   renderGame();
@@ -1112,6 +1272,7 @@ function reveal(){
 }
 function next(){
   if (!game || phase !== "playing" || !game.revealed) return;
+  game.seq++;
   if (game.pos >= game.names.length - 1){
     phase = "done";
     saveGame();
