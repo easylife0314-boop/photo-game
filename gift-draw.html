@@ -80,7 +80,37 @@
     background:#ffe3e8; color:#c9184a; font-size:18px; line-height:1;
   }
   .count-line{ display:flex; justify-content:space-between; align-items:center; margin:4px 0 12px; font-weight:700; color:var(--muted); font-size:14px; }
-  .err{ color:#c9184a; font-weight:700; font-size:14px; min-height:20px; margin:8px 0 0; }
+  .err{ color:#c9184a; font-weight:700; font-size:14px; min-height:20px; margin:8px 0 0; line-height:1.55; }
+
+  /* 不能互抽（情侶檔） */
+  .couple-box{ margin-top:18px; background:#fff0f4; border:2px dashed var(--pink); border-radius:18px; padding:16px; }
+  .couple-box h3{ margin:0 0 4px; font-size:17px; font-weight:900; color:#c9184a; }
+  .couple-box .sub{ margin-bottom:10px; }
+  .forbid-list{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .forbid-chip{
+    display:inline-flex; align-items:center; gap:7px; background:#fff; color:var(--ink);
+    border:2px solid var(--pink); border-radius:999px; padding:6px 8px 6px 14px;
+    font-weight:700; font-size:15px;
+  }
+  .forbid-chip.stale{ opacity:.55; border-style:dashed; }
+  .forbid-chip .stale-note{ font-size:12px; color:var(--muted); font-weight:700; }
+  .forbid-chip button{
+    min-height:32px; width:32px; padding:0; border-radius:50%;
+    background:#ffe3e8; color:#c9184a; font-size:14px; line-height:1;
+  }
+  .forbid-empty{ color:var(--muted); font-size:14px; margin:0 0 12px; }
+  .couple-add{ display:flex; align-items:center; gap:8px; }
+  .couple-add select{
+    flex:1 1 0; min-width:0; font-family:inherit; font-size:16px; font-weight:700; color:var(--ink);
+    border:2px solid #f3c2d1; border-radius:14px; padding:11px 10px; background:#fff; outline:none; min-height:48px;
+  }
+  .couple-add select:focus{ border-color:var(--coral); }
+  .couple-add .heart{ flex:0 0 auto; font-size:18px; }
+  .couple-add button{ flex:0 0 auto; background:var(--coral); color:#fff; min-height:48px; padding:11px 16px; font-size:15px; }
+  @media (max-width:420px){
+    .couple-add{ flex-wrap:wrap; }
+    .couple-add button{ flex:1 1 100%; }
+  }
 
   /* 公播 QR */
   #qrBox{ display:none; text-align:center; }
@@ -161,7 +191,7 @@
   <header class="hero">
     <div class="gifts">🎁🎀🎁</div>
     <h1>交換禮物抽籤</h1>
-    <p>抽到誰的名字，就拿走誰帶來的禮物<br>保證沒人抽到自己！</p>
+    <p>抽到誰的名字，就拿走誰帶來的禮物<br>保證沒人抽到自己，情侶也不互抽！</p>
   </header>
 
   <!-- 設定名單 -->
@@ -174,6 +204,20 @@
       <button id="addBtn" class="btn-ghost" type="button">＋ 加一位</button>
       <button id="clearBtn" class="btn-ghost" type="button">清空名單</button>
     </div>
+
+    <!-- 不能互抽（情侶檔）：只有主持人看得到，不會同步到公播 -->
+    <div class="couple-box">
+      <h3>💑 不能互抽（情侶檔）</h3>
+      <p class="sub">有情侶一起參加嗎？把兩個人設成一組，抽籤時保證他們不會抽到彼此的禮物。可以設多組，設定會跟名單一起保存；這個設定只在主持人手機上，公播畫面不會顯示。</p>
+      <div id="forbiddenList"></div>
+      <div class="couple-add">
+        <select id="forbidA" aria-label="不能互抽的第一位"></select>
+        <span class="heart">💔</span>
+        <select id="forbidB" aria-label="不能互抽的第二位"></select>
+        <button id="addForbidBtn" type="button">＋ 加入</button>
+      </div>
+    </div>
+
     <p id="setupErr" class="err"></p>
     <button id="startBtn" class="btn-main" type="button" style="margin-top:10px">🎲 開始抽籤</button>
   </section>
@@ -282,6 +326,58 @@ function derangement(n){
   /* 保底：整體位移一格，必定無人抽到自己 */
   return idx.map(function(i){ return (i + 1) % n; });
 }
+/* ---- 配對求解：沒人抽到自己 + 禁制配對（情侶）不能互抽 ----
+   pairs 為索引配對 [[a,b],...]，代表 a 不能抽到 b、b 也不能抽到 a。
+   先隨機重試 derangement（分佈接近均勻）；限制太緊抽不到時，
+   改用二分圖完美匹配（Kuhn 增廣路徑）精確求解，
+   有解必找到、無解回傳 null，絕不偷偷違反限制。 */
+function findPairing(n, pairs){
+  var banned = [];
+  for (var i = 0; i < n; i++) banned.push({});
+  (pairs || []).forEach(function(pr){
+    if (pr[0] >= 0 && pr[0] < n && pr[1] >= 0 && pr[1] < n && pr[0] !== pr[1]){
+      banned[pr[0]][pr[1]] = 1;
+      banned[pr[1]][pr[0]] = 1;
+    }
+  });
+  function respects(p){
+    for (var k = 0; k < n; k++){ if (p[k] === k || banned[k][p[k]]) return false; }
+    return true;
+  }
+  for (var tries = 0; tries < 800; tries++){
+    var cand = derangement(n);
+    if (respects(cand)) return cand;
+  }
+  /* 精確匹配：左邊抽籤者、右邊禮物主人 */
+  var adj = [];
+  for (var a = 0; a < n; a++){
+    var allowed = [];
+    for (var b = 0; b < n; b++){ if (b !== a && !banned[a][b]) allowed.push(b); }
+    adj.push(shuffle(allowed));
+  }
+  var matchOwner = [];   /* matchOwner[owner] = drawer */
+  for (var m = 0; m < n; m++) matchOwner.push(-1);
+  function tryAssign(drawer, seen){
+    for (var t = 0; t < adj[drawer].length; t++){
+      var owner = adj[drawer][t];
+      if (seen[owner]) continue;
+      seen[owner] = 1;
+      if (matchOwner[owner] === -1 || tryAssign(matchOwner[owner], seen)){
+        matchOwner[owner] = drawer;
+        return true;
+      }
+    }
+    return false;
+  }
+  var drawers = shuffle(adj.map(function(_, i){ return i; }));
+  for (var d = 0; d < n; d++){
+    if (!tryAssign(drawers[d], {})) return null;   /* 無解 */
+  }
+  var pairing = [];
+  for (var o = 0; o < n; o++) pairing[matchOwner[o]] = o;
+  return respects(pairing) ? pairing : null;
+}
+/* ---- 配對求解結束 ---- */
 function randCode(len){
   var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", out = "";
   var buf = new Uint8Array(len);
@@ -602,11 +698,74 @@ if (IS_DISPLAY){
 connEl = $("hostConn");
 var LS_NAMES = "giftDraw.names.v1";
 var LS_ROOM  = "giftDraw.room.v1";
+var LS_GAME  = "giftDraw.game.v1";
+var LS_FORBIDDEN = "giftDraw.forbidden.v1";
 var MAX_PEOPLE = 20, MIN_PEOPLE = 2;
 
 var game = null;
 /* game = { names, order:[idx], pairing:[ownerIdx per person], pos, revealed, results:[{drawer,owner}] } */
 var phase = "setup";   /* setup | playing | done */
+
+/* ---------- 本輪進度保存（主持人重新整理/誤關頁面後可還原） ----------
+   只存在主持人裝置的 localStorage，不會送上中繼；未揭曉的配對
+   仍只在主持人手機上，公播照舊只收到已揭曉的結果。 */
+function saveGame(){
+  try {
+    if (game && phase !== "setup") localStorage.setItem(LS_GAME, JSON.stringify({ phase: phase, game: game }));
+    else localStorage.removeItem(LS_GAME);
+  } catch(e){}
+}
+function isPermutation(a, n){
+  if (!Array.isArray(a) || a.length !== n) return false;
+  var seen = {};
+  for (var i = 0; i < n; i++){
+    if (!Number.isInteger(a[i]) || a[i] < 0 || a[i] >= n || seen[a[i]]) return false;
+    seen[a[i]] = 1;
+  }
+  return true;
+}
+function restoreGame(){
+  try {
+    var saved = JSON.parse(localStorage.getItem(LS_GAME) || "null");
+    if (!saved || (saved.phase !== "playing" && saved.phase !== "done")) return;
+    var g = saved.game;
+    if (!g || !Array.isArray(g.names)) return;
+    var n = g.names.length;
+    if (n < MIN_PEOPLE || n > MAX_PEOPLE) return;
+    var seen = {};
+    for (var i = 0; i < n; i++){
+      if (typeof g.names[i] !== "string" || !g.names[i].trim() || seen[g.names[i]]) return;
+      seen[g.names[i]] = 1;
+    }
+    if (!isPermutation(g.order, n) || !isPermutation(g.pairing, n)) return;
+    for (var j = 0; j < n; j++){ if (g.pairing[j] === j) return; }
+    /* 本輪的情侶禁制（舊版存檔沒有這個欄位，視為無禁制） */
+    if (g.forbidden !== undefined){
+      if (!Array.isArray(g.forbidden)) return;
+      for (var f = 0; f < g.forbidden.length; f++){
+        var pr = g.forbidden[f];
+        if (!Array.isArray(pr) || pr.length !== 2) return;
+        var ia = g.names.indexOf(pr[0]), ib = g.names.indexOf(pr[1]);
+        if (ia < 0 || ib < 0 || ia === ib) return;
+        if (g.pairing[ia] === ib || g.pairing[ib] === ia) return;   /* 違反禁制就不還原 */
+      }
+    }
+    if (!Number.isInteger(g.pos) || g.pos < 0 || g.pos >= n) return;
+    if (typeof g.revealed !== "boolean" || !Array.isArray(g.results)) return;
+    if (saved.phase === "done" && (g.pos !== n - 1 || !g.revealed)) return;
+    var expected = saved.phase === "done" ? n : g.pos + (g.revealed ? 1 : 0);
+    if (g.results.length !== expected) return;
+    for (var k = 0; k < expected; k++){
+      var drawerIdx = g.order[k];
+      if (!g.results[k] || g.results[k].drawer !== g.names[drawerIdx] ||
+          g.results[k].owner !== g.names[g.pairing[drawerIdx]]) return;
+    }
+    game = g;
+    phase = saved.phase;
+  } catch(e){
+    try { localStorage.removeItem(LS_GAME); } catch(_){}
+  }
+}
 
 /* ---------- 名單編輯 ---------- */
 function loadNames(){
@@ -632,7 +791,7 @@ function renderNameRows(names){
       '<input type="text" maxlength="20" placeholder="參加者名字" autocomplete="off" value="' + esc(name) + '">' +
       '<button type="button" class="del" aria-label="刪除這位">✕</button>';
     var input = row.querySelector("input");
-    input.addEventListener("input", function(){ saveNames(); updateCount(); });
+    input.addEventListener("input", function(){ saveNames(); updateCount(); renderForbidden(); });
     row.querySelector(".del").addEventListener("click", function(){
       var cur = readInputsRaw();
       if (cur.length <= MIN_PEOPLE){ setErr("至少要保留 " + MIN_PEOPLE + " 人喔"); return; }
@@ -642,6 +801,7 @@ function renderNameRows(names){
     list.appendChild(row);
   });
   updateCount();
+  renderForbidden();
 }
 function updateCount(){
   var raw = readInputsRaw();
@@ -662,7 +822,103 @@ $("addBtn").addEventListener("click", function(){
 $("clearBtn").addEventListener("click", function(){
   renderNameRows(["","","",""]); saveNames(); setErr("");
 });
+/* ---------- 不能互抽（情侶檔）設定 ----------
+   以名字配對保存，只存在主持人裝置，不同步到公播。 */
+function loadForbidden(){
+  try {
+    var arr = JSON.parse(localStorage.getItem(LS_FORBIDDEN) || "[]");
+    if (!Array.isArray(arr)) return [];
+    var out = [], seenPair = {};
+    arr.forEach(function(pr){
+      if (!Array.isArray(pr) || pr.length !== 2) return;
+      var a = String(pr[0] || "").trim(), b = String(pr[1] || "").trim();
+      if (!a || !b || a === b) return;
+      var key = [a, b].sort().join("\u0000");
+      if (seenPair[key]) return;
+      seenPair[key] = 1;
+      out.push([a, b]);
+    });
+    return out;
+  } catch(e){ return []; }
+}
+var forbiddenPairs = loadForbidden();
+function saveForbidden(){
+  try { localStorage.setItem(LS_FORBIDDEN, JSON.stringify(forbiddenPairs)); } catch(e){}
+}
+function filledNames(){
+  var seen = {}, out = [];
+  readInputsRaw().forEach(function(s){
+    var name = s.trim();
+    if (name && !seen[name]){ seen[name] = 1; out.push(name); }
+  });
+  return out;
+}
+/* 目前名單中有效的禁制（轉成索引配對）；不在名單的名字自動忽略 */
+function activeForbidden(names){
+  var idx = {};
+  names.forEach(function(name, i){ idx[name] = i; });
+  var out = [];
+  forbiddenPairs.forEach(function(pr){
+    if (idx[pr[0]] !== undefined && idx[pr[1]] !== undefined) out.push([idx[pr[0]], idx[pr[1]]]);
+  });
+  return out;
+}
+function renderForbidden(){
+  if (!forbiddenPairs) return;   /* 名單初次渲染時設定尚未載入 */
+  var names = filledNames();
+  var inList = {};
+  names.forEach(function(name){ inList[name] = 1; });
+
+  var box = $("forbiddenList");
+  if (!forbiddenPairs.length){
+    box.innerHTML = '<p class="forbid-empty">目前沒有設定，所有人都可以抽到彼此（自己除外）。</p>';
+  } else {
+    box.innerHTML = '<div class="forbid-list">' + forbiddenPairs.map(function(pr, i){
+      var stale = !(inList[pr[0]] && inList[pr[1]]);
+      return '<span class="forbid-chip' + (stale ? " stale" : "") + '">' +
+        esc(pr[0]) + ' 💔 ' + esc(pr[1]) +
+        (stale ? '<span class="stale-note">不在目前名單</span>' : "") +
+        '<button type="button" data-remove-forbid="' + i + '" aria-label="移除這組設定">✕</button></span>';
+    }).join("") + '</div>';
+    Array.prototype.forEach.call(box.querySelectorAll("[data-remove-forbid]"), function(btn){
+      btn.addEventListener("click", function(){
+        forbiddenPairs.splice(Number(btn.getAttribute("data-remove-forbid")), 1);
+        saveForbidden(); renderForbidden(); setErr("");
+      });
+    });
+  }
+
+  /* 下拉選單跟著目前名單走，盡量保留已選的人 */
+  [["forbidA", 0], ["forbidB", 1]].forEach(function(cfg){
+    var sel = $(cfg[0]), prev = sel.value;
+    sel.innerHTML = names.map(function(name){
+      return '<option value="' + esc(name) + '">' + esc(name) + '</option>';
+    }).join("");
+    if (names.indexOf(prev) >= 0) sel.value = prev;
+    else if (names[cfg[1]]) sel.value = names[cfg[1]];
+    sel.disabled = names.length < 2;
+  });
+  /* 兩邊選到同一人時，自動幫第二邊換一位（名字陸續填入時預設值才不會卡住） */
+  if (names.length >= 2 && $("forbidA").value === $("forbidB").value){
+    var other = names.filter(function(name){ return name !== $("forbidA").value; })[0];
+    if (other) $("forbidB").value = other;
+  }
+  $("addForbidBtn").disabled = names.length < 2;
+}
+$("addForbidBtn").addEventListener("click", function(){
+  var a = $("forbidA").value, b = $("forbidB").value;
+  if (!a || !b){ setErr("先把參加者名字填好，才能設定不能互抽喔"); return; }
+  if (a === b){ setErr("不能把同一個人設成一組，請選兩個不同的人"); return; }
+  var exists = forbiddenPairs.some(function(pr){
+    return (pr[0] === a && pr[1] === b) || (pr[0] === b && pr[1] === a);
+  });
+  if (exists){ setErr("「" + a + "」和「" + b + "」已經設定過了"); return; }
+  forbiddenPairs.push([a, b]);
+  saveForbidden(); renderForbidden(); setErr("");
+});
+
 renderNameRows(loadNames());
+renderForbidden();
 
 /* ---------- 房間與 QR ---------- */
 function displayLink(){
@@ -804,21 +1060,44 @@ function renderGame(){
   }
 }
 
+/* 無解時告訴主持人卡在哪裡 */
+function unsatMessage(names, pairs){
+  var n = names.length;
+  if (n === 2 && pairs.length){
+    return "只有 2 人時，兩個人一定會抽到彼此的禮物，所以「不能互抽」會讓抽籤無解。請增加參加者，或移除這組情侶設定。";
+  }
+  var degree = names.map(function(){ return 0; });
+  pairs.forEach(function(pr){ degree[pr[0]]++; degree[pr[1]]++; });
+  for (var i = 0; i < n; i++){
+    if (degree[i] >= n - 1){
+      return "「" + names[i] + "」和其他所有人都設成了不能互抽，沒有任何禮物可以抽。請移除其中一組設定，或增加參加者。";
+    }
+  }
+  var pairText = pairs.map(function(pr){ return names[pr[0]] + " 💔 " + names[pr[1]]; }).join("、");
+  return "目前的「不能互抽」設定（" + pairText + "）太嚴，找不到任何合法配對：不管怎麼抽，都會有人抽到自己或情侶的禮物。請移除其中一組設定，或增加參加者再試。";
+}
 function startGame(names){
   var n = names.length;
+  var pairs = activeForbidden(names);
+  var pairing = findPairing(n, pairs);
+  if (!pairing) return unsatMessage(names, pairs);   /* 無解：不開始，回傳原因 */
   var order = shuffle(names.map(function(_, i){ return i; }));
   game = {
     names: names,
     order: order,
-    pairing: derangement(n),
+    pairing: pairing,
+    /* 本輪生效的禁制（名字配對），供進度還原驗證；只存主持人裝置 */
+    forbidden: pairs.map(function(pr){ return [names[pr[0]], names[pr[1]]]; }),
     pos: 0,
     revealed: false,
     results: []
   };
   phase = "playing";
+  saveGame();
   renderGame();
   publishState();
   window.scrollTo({ top: 0, behavior: "smooth" });
+  return null;
 }
 function reveal(){
   if (!game || phase !== "playing" || game.revealed) return;
@@ -826,6 +1105,7 @@ function reveal(){
   var ownerIdx = game.pairing[drawerIdx];
   game.revealed = true;
   game.results.push({ drawer: game.names[drawerIdx], owner: game.names[ownerIdx] });
+  saveGame();
   renderGame();
   publishState();
   fireConfetti();
@@ -834,6 +1114,7 @@ function next(){
   if (!game || phase !== "playing" || !game.revealed) return;
   if (game.pos >= game.names.length - 1){
     phase = "done";
+    saveGame();
     renderGame();
     publishState();
     fireConfetti();
@@ -841,6 +1122,7 @@ function next(){
   } else {
     game.pos++;
     game.revealed = false;
+    saveGame();
     renderGame();
     publishState();
   }
@@ -849,6 +1131,7 @@ function next(){
 function backToSetup(){
   phase = "setup";
   game = null;
+  saveGame();
   renderGame();
   publishState();
 }
@@ -859,12 +1142,14 @@ $("startBtn").addEventListener("click", function(){
   var seen = {}, dup = null;
   names.forEach(function(n){ if (seen[n]) dup = n; seen[n] = 1; });
   if (dup){ setErr("名字重複了：「" + dup + "」出現兩次，請改成不同名字（例如加姓氏）"); return; }
-  setErr("");
   saveNames();
-  startGame(names);
+  var problem = startGame(names);
+  setErr(problem || "");
 });
 $("againBtn").addEventListener("click", function(){
-  if (game) startGame(game.names.slice());
+  if (!game) return;
+  var problem = startGame(game.names.slice());
+  if (problem){ backToSetup(); setErr(problem); }
 });
 $("editBtn").addEventListener("click", backToSetup);
 var abortArmed = false, abortTimer = null;
@@ -881,6 +1166,8 @@ $("abortBtn").addEventListener("click", function(){
   backToSetup();
 });
 
+restoreGame();
+renderGame();
 initRoom(false);
 updateConnUI();
 })();
