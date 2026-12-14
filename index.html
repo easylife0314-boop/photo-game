@@ -407,6 +407,94 @@
   .proxy-voter .pv-state{font-size:.78rem;font-weight:800;opacity:.85}
   input[type="range"]{width:100%;accent-color:var(--accent);cursor:pointer}
   .round-setting{border:3px dashed #ffd60a;border-radius:20px;padding:14px 16px;background:#fffdf0}
+  /* ---- 倒數計時（上傳 5 分鐘 / 投票討論 3 分鐘，主持人時間為準） ---- */
+  .timer-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    background:linear-gradient(120deg,#fff3bf,#ffe66d);border:3px solid #fff;border-radius:20px;
+    padding:12px 16px;box-shadow:0 6px 0 rgba(217,164,0,.45),0 14px 28px rgba(255,183,3,.3);
+    transform:rotate(-.4deg)}
+  .timer-banner .timer-label{font-weight:900;font-size:1.02rem;color:#7a4a00;flex:1 1 160px}
+  .timer-num{font-family:"Noto Serif TC",serif;font-size:2rem;font-weight:900;line-height:1.1;
+    min-width:104px;text-align:center;background:#fff;color:#c9184a;border-radius:14px;
+    padding:4px 12px;border:3px solid #ffd60a;font-variant-numeric:tabular-nums}
+  .timer-banner.warn{background:linear-gradient(120deg,#ffe0b3,#ffb703)}
+  .timer-banner.urgent{background:linear-gradient(120deg,#ff4d6d,#e5383b);color:#fff;
+    box-shadow:0 6px 0 rgba(160,10,55,.6),0 16px 32px rgba(229,56,59,.45);
+    animation:timer-pulse .5s ease-in-out infinite alternate}
+  .timer-banner.urgent .timer-label{color:#fff}
+  .timer-banner.urgent .timer-num{border-color:#fff;color:#e5383b;transform:scale(1.08)}
+  .timer-banner.expired{background:linear-gradient(120deg,#e9e2ff,#cfc2f5);box-shadow:0 6px 0 rgba(90,62,200,.4)}
+  .timer-banner.expired .timer-label{color:#4a2a9e}
+  .timer-banner.expired .timer-num{color:#5a3ec8;border-color:#b7a6ea}
+  @keyframes timer-pulse{from{transform:rotate(-.4deg) scale(1)}to{transform:rotate(.4deg) scale(1.025)}}
+  .timer-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .timer-actions .btn{min-height:46px;padding:8px 16px}
+  .upload-remain{font-size:.78rem;font-weight:900;border-radius:999px;padding:2px 10px;
+    background:#fff3bf;color:#7a4a00;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .upload-remain.locked{background:#e9e2ff;color:#5a3ec8}
+  .upload-remain.none{background:#ffe0e3;color:#c9184a}
+  .locked-banner{margin:0;padding:16px;border-radius:20px;text-align:center;
+    background:linear-gradient(120deg,#5a3ec8,#7b5cff);color:#fff;border:3.5px solid #fff;
+    box-shadow:0 8px 0 rgba(74,42,158,.5),0 16px 32px rgba(123,92,255,.4);
+    font-size:clamp(1.15rem,4.5vw,1.45rem);font-weight:900;line-height:1.5;transform:rotate(-.6deg)}
+  .filepick.locked{opacity:.55;pointer-events:none;filter:grayscale(.4)}
+  /* 公播倒數：大字 */
+  .disp-timer{display:inline-flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;
+    margin-top:26px;background:rgba(255,255,255,.14);border:3.5px solid rgba(255,255,255,.4);
+    border-radius:26px;padding:14px 26px;transform:rotate(-.8deg)}
+  .disp-timer .timer-label{font-weight:900;font-size:clamp(1.2rem,3vw,1.9rem);color:#ffe66d}
+  .disp-timer .timer-num{font-size:clamp(2.6rem,7vw,4.6rem);min-width:190px;border-radius:20px}
+  .disp-timer.urgent{background:linear-gradient(120deg,#ff4d6d,#e5383b);border-color:#fff;
+    animation:timer-pulse .5s ease-in-out infinite alternate}
+  .disp-timer.urgent .timer-label{color:#fff}
+  .disp-timer.expired .timer-label{color:#d9ccff}
+  .disp-vote-timer{text-align:center;margin-top:18px}
+  /* ---- 最無辜獎（青綠光環，與金色頒獎台、神秘紫深藏不露區隔） ---- */
+  .innocent-card{
+    background:radial-gradient(circle at 90% 6%, rgba(255,255,255,.5), transparent 40%),
+      linear-gradient(145deg,#00796b 0%,#00a6c8 60%,#00c2a8 100%);
+    border:3px solid #fff;border-radius:var(--radius);color:#fff;text-align:center;
+    box-shadow:0 16px 36px rgba(0,121,107,.4),0 6px 0 rgba(0,90,80,.5);
+    padding:24px 20px;position:relative;overflow:hidden;
+    animation:pop-in .6s cubic-bezier(.34,1.7,.5,1)}
+  .innocent-card .inn-kicker{font-size:.95rem;font-weight:900;letter-spacing:.1em;color:#c8f7ee;margin:0}
+  .innocent-card .inn-title{font-size:clamp(1.45rem,5vw,2.05rem);font-weight:900;margin:6px 0 4px;
+    color:#fff;text-shadow:3px 3px 0 rgba(0,60,55,.4);transform:rotate(-1deg);line-height:1.35}
+  .innocent-card .inn-sub{font-weight:800;color:#e6fffa;margin:0 0 14px}
+  .innocent-card .inn-winners{font-size:1.5rem;font-weight:900;margin:6px 0}
+  .innocent-card .inn-winners .hl{display:inline-block;color:#075e55;
+    background:linear-gradient(120deg,#fff,#c8f7ee);padding:0 18px 3px;border-radius:14px;
+    transform:rotate(-1.4deg);border:3px solid #fff;box-shadow:0 5px 0 rgba(0,90,80,.45);margin:2px}
+  .innocent-card .inn-battle{font-size:1.12rem;font-weight:900;margin:10px 0 2px}
+  .innocent-rank{max-width:520px;margin:16px auto 0;text-align:left;display:flex;flex-direction:column;gap:7px}
+  .innocent-rank .inn-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.16);
+    border:2.5px solid rgba(255,255,255,.35);border-radius:14px;padding:8px 14px;font-weight:800}
+  .innocent-rank .inn-row.top{background:rgba(255,255,255,.92);color:#075e55;border-color:#fff}
+  .innocent-rank .inn-rk{font-weight:900;min-width:34px;text-align:center}
+  .innocent-rank .inn-nm{flex:1;word-break:break-all}
+  .innocent-card.disp{max-width:880px;margin:30px auto 0;padding:36px 30px}
+  .innocent-card.disp .inn-title{font-size:clamp(2.1rem,5.5vw,3.4rem)}
+  .innocent-card.disp .inn-sub{font-size:clamp(1.1rem,2.6vw,1.55rem)}
+  .innocent-card.disp .inn-winners{font-size:clamp(1.8rem,4.5vw,2.8rem)}
+  .innocent-card.disp .inn-battle{font-size:clamp(1.25rem,3vw,1.9rem)}
+  .innocent-card.disp .innocent-rank{max-width:640px;font-size:1.2rem}
+  /* ---- 逐回合回顧 ---- */
+  .review-grid{display:grid;grid-template-columns:1fr;gap:18px}
+  @media(min-width:760px){.review-grid{grid-template-columns:1fr 1fr}}
+  .review-card{background:#fffdf8;border:3px solid #ffeef5;border-radius:22px;padding:16px;
+    box-shadow:0 10px 24px rgba(43,33,64,.12)}
+  .review-card:nth-child(odd){transform:rotate(-.5deg)} .review-card:nth-child(even){transform:rotate(.5deg)}
+  .review-card h4{margin:0 0 10px;font-size:1.12rem;font-weight:900}
+  .review-photo{width:100%;height:230px;object-fit:contain;display:block;box-sizing:border-box;
+    background:#fff;padding:10px 10px 34px;border-radius:8px;box-shadow:0 12px 26px rgba(43,33,64,.2)}
+  .review-owner{font-size:1.18rem;font-weight:900;margin:14px 0 4px}
+  .review-owner .hl{color:#c9184a}
+  .review-correct{font-weight:800;color:#4a3f66;margin:8px 0 0}
+  #view-display .review-card{color:#2b2140;font-size:1.14rem}
+  #view-display .review-grid{grid-template-columns:1fr}
+  @media(min-width:1000px){#view-display .review-grid{grid-template-columns:1fr 1fr}}
+  #view-display .review-photo{height:320px}
+  #view-display .review-card h4{font-size:1.45rem}
+  #view-display .review-owner{font-size:1.55rem}
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation:none!important;transition:none!important}
   }
@@ -489,12 +577,12 @@
   <section class="card stack" style="margin-top:16px">
     <h2 class="serif" style="font-size:1.5rem">遊戲說明：怎麼樣？我也年輕過吧！</h2>
     <ul class="howto">
-      <li><strong>翻出多年前的你。</strong>每個人匿名上傳至少兩張老照片（最多四張，多放幾張更難被刪去法猜中）——學生時代的制服照、青春年少的殺馬特髮型、剛出社會的青澀模樣都歡迎。越有年代感，大家越猜不到。</li>
+      <li><strong>翻出多年前的你（限時 5 分鐘）。</strong>進房間後每個人有 5 分鐘，匿名上傳至少兩張老照片（最多四張，多放幾張更難被刪去法猜中）——學生時代的制服照、青春年少的殺馬特髮型、剛出社會的青澀模樣都歡迎。時間到還沒傳完就會鎖定（已送達的保留），主持人可以延長上傳時間，也可以不等倒數、提早開始。</li>
       <li><strong>大螢幕一張一張秀。</strong>公播平台隨機抽出一張照片放大給全場看，只給一個年代小提示，主人是誰先保密。</li>
-      <li><strong>手機投票猜人。</strong>每個人在自己手機上點選你覺得的那個人。想清楚再點——也可以在揭曉前改答案，別被旁邊的人帶風向。</li>
+      <li><strong>手機投票猜人（討論限時 3 分鐘）。</strong>每回合有 3 分鐘可以討論、投票，時間到自動揭曉；主持人也可以提早公布或延長討論。每個人在自己手機上點選你覺得的那個人，揭曉前都可以改答案，別被旁邊的人帶風向。</li>
       <li><strong>猜對得分。</strong>揭曉時答對的人 +1 分；照片主人那一輪不計分，負責坐好看大家猜，順便裝沒事。</li>
       <li><strong>別只靠刪去法。</strong>照片會隨機抽、不是每張都會被抽到，也不會公布還剩幾張，猜的時候別只靠刪去法，認真看臉！</li>
-      <li><strong>慧眼識珠加冕。</strong>回合結束後公布最終排行，答對最多的人就是本場慧眼識珠；另外還會頒出「深藏不露獎」——答對率最低、最讓人猜不出來的那張照片，主人榮獲全場最會藏。照片的主人們則集體證明：怎麼樣，我也年輕過吧！</li>
+      <li><strong>慧眼識珠加冕。</strong>回合結束後公布最終排行，答對最多的人就是本場慧眼識珠；另外還會頒出「深藏不露獎」——答對率最低、最讓人猜不出來的那張照片，主人榮獲全場最會藏；還有「怎麼每張照片都是你卻不是你」最無辜獎——明明不是他，大家卻一直猜他。最後逐回合回顧每張照片與投票分布，照片的主人們集體證明：怎麼樣，我也年輕過吧！</li>
     </ul>
   </section>
 
@@ -567,7 +655,7 @@
 
       <section class="card flat stack" style="gap:10px">
         <h3 style="font-size:1.05rem">主持人代為新增照片</h3>
-        <p class="small muted" style="margin:0">有人把照片傳給你、或想補照片時用。每人 2 張必備、最多 4 張（第 3、4 張選填，多放更防算牌），分別選好再加入。沒手機的人也由你在這裡代加照片，投票時用舞台下方的「代投票」面板幫他投；上傳者身分只有揭曉時才會公開。</p>
+        <p class="small muted" style="margin:0">有人把照片傳給你、或想補照片時用。每人 2 張必備、最多 4 張（第 3、4 張選填，多放更防算牌），分別選好再加入。沒手機的人也由你在這裡代加照片，投票時用舞台下方的「代投票」面板幫他投；上傳者身分只有揭曉時才會公開。<strong>主持人代加不受 5 分鐘上傳倒數限制</strong>，有人時間到被鎖定、或一張都沒傳，你都可以在這裡幫他補。</p>
         <label class="flabel" for="manual-owner">這些照片是誰的？</label>
         <select id="manual-owner"></select>
         <div class="slot-box stack" style="gap:8px">
@@ -629,6 +717,15 @@
           <img id="host-stage-photo" class="stage-photo hidden" alt="本輪要猜的照片">
         </div>
         <div class="row" id="host-stage-meta"></div>
+        <div class="timer-banner hidden" id="host-timer">
+          <span class="timer-label" id="host-timer-label">⏰ 倒數</span>
+          <span class="timer-num" id="host-timer-num">--:--</span>
+          <span class="timer-actions">
+            <button class="btn hidden" id="btn-extend-upload-1" type="button">上傳 +1 分鐘</button>
+            <button class="btn hidden" id="btn-extend-upload-3" type="button">上傳 +3 分鐘</button>
+            <button class="btn hidden" id="btn-extend-vote" type="button">討論 +1 分鐘</button>
+          </span>
+        </div>
         <div class="round-setting" id="host-round-setting">
           <label class="flabel" for="host-round-pct">本場回合數（防算牌）：抽照片池的 <span id="host-round-pct-label">75%</span></label>
           <input type="range" id="host-round-pct" min="50" max="100" step="5" value="75" aria-label="抽取照片池的百分比">
@@ -653,9 +750,16 @@
 
       <section id="host-award-card" class="hidden"></section>
 
+      <section id="host-innocent-card" class="hidden"></section>
+
       <section id="host-gallery-card" class="card flat stack hidden" style="gap:10px">
         <h3 style="font-size:1.05rem">📸 回顧相簿（已公開答案）</h3>
         <div class="gallery" id="host-gallery"></div>
+      </section>
+
+      <section id="host-review-card" class="card flat stack hidden" style="gap:10px">
+        <h3 style="font-size:1.05rem">🔁 逐回合回顧（每一輪猜了誰、誰答對）</h3>
+        <div class="review-grid" id="host-review"></div>
       </section>
 
       <section class="card flat">
@@ -684,10 +788,16 @@
     <div class="step" data-ph="finished">4 排行</div>
   </div>
 
+  <div class="timer-banner hidden" id="p-timer" style="margin-bottom:16px">
+    <span class="timer-label" id="p-timer-label">⏰ 倒數</span>
+    <span class="timer-num" id="p-timer-num">--:--</span>
+  </div>
+
   <!-- 上傳階段 -->
   <section id="p-sec-upload" class="card stack">
     <h2 style="font-size:1.2rem">請提供多年前的你（至少兩張）</h2>
-    <p class="muted" style="margin:0">怎麼樣？我也年輕過吧！挑至少兩張多年前的自己——學生時代、青春年少、剛出社會都可以；想增加難度，第 3、4 張也可以再加（選填）。大家只會在大螢幕上看到照片，猜不出是誰上傳的，揭曉前你的身分保密。每張分別送出、互不取代；送出後要看到「主持人已收到 ✓」才算成功，失敗會自動重傳，也可以點重傳按鈕。遊戲開始前想換任何一張，重新選那一格再送一次就好。照片會隨機抽、不是每張都會被抽到。</p>
+    <p id="p-upload-locked" class="locked-banner hidden">⏰ 上傳時間到！<br>已送達主持人的照片都保留，未完成的不能再傳了。主持人如果延長上傳時間，這裡會自動解鎖。</p>
+    <p class="muted" style="margin:0">怎麼樣？我也年輕過吧！<strong>進房間後你有 5 分鐘上傳</strong>（上方倒數），挑至少兩張多年前的自己——學生時代、青春年少、剛出社會都可以；想增加難度，第 3、4 張也可以再加（選填）。大家只會在大螢幕上看到照片，猜不出是誰上傳的，揭曉前你的身分保密。每張分別送出、互不取代；送出後要看到「主持人已收到 ✓」才算成功，失敗會自動重傳，也可以點重傳按鈕。倒數結束前想換任何一張，重新選那一格再送一次就好；時間到未完成的會鎖定。照片會隨機抽、不是每張都會被抽到。</p>
     <div class="slot-grid">
     <div class="slot-box stack" style="gap:8px">
       <h3>第一張 <span class="small" id="p-slot-state-1" style="color:var(--teal);font-weight:800"></span></h3>
@@ -760,7 +870,7 @@
       <div class="vote-grid" id="p-vote-grid"></div>
       <p class="small muted" id="p-vote-status" style="margin:10px 0 0"></p>
     </div>
-    <p class="small muted" style="margin:0">已投票 <strong id="p-voted-count" style="color:var(--ink)">0</strong> / <span id="p-voted-total">0</span> 人 · 在主持人揭曉前都可以改答案。</p>
+    <p class="small muted" style="margin:0">已投票 <strong id="p-voted-count" style="color:var(--ink)">0</strong> / <span id="p-voted-total">0</span> 人 · 討論倒數結束會自動揭曉，主持人也可以提早公布；揭曉前都可以改答案。</p>
   </section>
 
   <!-- 揭曉階段 -->
@@ -784,9 +894,16 @@
 
   <section id="p-award-card" class="hidden" style="margin-top:16px"></section>
 
+  <section id="p-innocent-card" class="hidden" style="margin-top:16px"></section>
+
   <section id="p-gallery-card" class="card flat stack hidden" style="gap:10px;margin-top:16px">
     <h3 style="font-size:1.05rem">📸 回顧相簿</h3>
     <div class="gallery" id="p-gallery"></div>
+  </section>
+
+  <section id="p-review-card" class="card flat stack hidden" style="gap:10px;margin-top:16px">
+    <h3 style="font-size:1.05rem">🔁 逐回合回顧（每一輪猜了誰、誰答對）</h3>
+    <div class="review-grid" id="p-review"></div>
   </section>
 
   <p style="margin:18px 0 0" class="row">
@@ -810,7 +927,11 @@
     <div>
       <h1 class="disp-title">是你？是你！<br><span class="hl">讓我慧眼識珠</span></h1>
       <p class="disp-tagline">怎麼樣？我也年輕過吧！</p>
-      <p class="disp-oneline">掃 QR Code 加入，匿名上傳至少兩張多年前的你；等一下照片會隨機一張一張秀在這裡（不是每張都會被抽到，別只靠刪去法！），全場用手機投票猜是誰，猜對得分！</p>
+      <p class="disp-oneline">掃 QR Code 加入，進房間後有 5 分鐘匿名上傳至少兩張多年前的你；等一下照片會隨機一張一張秀在這裡（不是每張都會被抽到，別只靠刪去法！），每回合 3 分鐘討論投票猜是誰，猜對得分！</p>
+      <div class="disp-timer hidden" id="disp-upload-timer">
+        <span class="timer-label" id="disp-upload-timer-label">⏰ 上傳倒數</span>
+        <span class="timer-num" id="disp-upload-timer-num">--:--</span>
+      </div>
       <div class="disp-counts">
         <div><div class="num" id="disp-count-players">0</div><div class="lab">已加入參賽者</div></div>
         <div><div class="lab" style="font-size:1.3rem;padding:14px 6px">📸 照片收集中…</div></div>
@@ -831,6 +952,12 @@
     </div>
     <img id="disp-photo" class="disp-photo" alt="本輪要猜的照片">
     <p class="disp-voted">拿起手機投票！已投票 <span class="hl" id="disp-voted">0 / 0</span> 人</p>
+    <div class="disp-vote-timer">
+      <div class="disp-timer hidden" id="disp-vote-timer" style="margin-top:0">
+        <span class="timer-label" id="disp-vote-timer-label">⏰ 討論倒數，時間到自動揭曉</span>
+        <span class="timer-num" id="disp-vote-timer-num">--:--</span>
+      </div>
+    </div>
   </section>
 
   <section id="disp-reveal" class="hidden">
@@ -851,8 +978,11 @@
     <p class="disp-tagline" style="text-align:center" id="disp-champion"></p>
     <div class="disp-final-lb" id="disp-final-lb"></div>
     <div id="disp-award-card"></div>
+    <div id="disp-innocent-card"></div>
     <h2 style="text-align:center;margin-top:34px">📸 回顧相簿 — 怎麼樣？我也年輕過吧！</h2>
     <div class="disp-gallery" id="disp-gallery"></div>
+    <h2 style="text-align:center;margin-top:40px;font-size:clamp(1.6rem,4vw,2.4rem)">🔁 逐回合回顧 — 每一輪大家猜了誰</h2>
+    <div class="review-grid" id="disp-review" style="margin-top:22px"></div>
   </section>
 </main>
 
@@ -1261,6 +1391,53 @@ function plannedRoundsFor(total, pct){
   return Math.max(1, Math.min(total, Math.round(total * pct / 100)));
 }
 
+/* ================= 倒數計時（主持人裝置時間為準） =================
+   上傳：每位玩家進房間起算 5 分鐘（player.uploadDeadlineAt，主持人時間戳）。
+   投票：每回合抽題起算 3 分鐘討論（H.voteDeadlineAt），到時主持人自動揭曉。
+   主持人廣播時附 serverNow，玩家／公播用它校正本機時鐘偏差，
+   斷線重連收到新狀態就重新校正，倒數接續不跳動。 */
+var UPLOAD_LIMIT_MS = 5 * 60 * 1000;
+var VOTE_LIMIT_MS = 3 * 60 * 1000;
+function fmtCountdown(ms){
+  if(ms == null || !isFinite(ms)) return "--:--";
+  var sec = Math.max(0, Math.ceil(ms / 1000));
+  var m = Math.floor(sec / 60), s = sec % 60;
+  return m + ":" + (s < 10 ? "0" : "") + s;
+}
+/* 某位玩家的上傳是否已鎖定：收集階段且有截止時間且已過期。
+   主持人手動新增（代加）的人沒有截止時間，不受限時影響。 */
+function isUploadLockedAt(player, now){
+  return !!(player && player.uploadDeadlineAt && now >= player.uploadDeadlineAt);
+}
+/* 整體上傳截止 = 最晚一位玩家的截止（公播顯示用）；沒人有截止回 null */
+function overallUploadDeadline(players){
+  var max = null;
+  (players || []).forEach(function(p){
+    if(p && p.uploadDeadlineAt && (max == null || p.uploadDeadlineAt > max))
+      max = p.uploadDeadlineAt;
+  });
+  return max;
+}
+/* 更新一組倒數元素（容器／標籤／數字）；deadline 為主持人時間戳，
+   now 為已校正的目前時間。回傳剩餘毫秒（無 deadline 回 null）。 */
+function paintTimer(box, labelEl, numEl, label, deadline, now, expiredLabel){
+  if(!box) return null;
+  if(!deadline){
+    box.classList.remove("hidden", "warn", "urgent", "expired");
+    if(labelEl) labelEl.textContent = label;
+    if(numEl) numEl.textContent = "--:--";
+    return null;
+  }
+  var remain = deadline - now;
+  box.classList.remove("hidden");
+  box.classList.toggle("expired", remain <= 0);
+  box.classList.toggle("urgent", remain > 0 && remain <= 10000);
+  box.classList.toggle("warn", remain > 10000 && remain <= 60000);
+  if(labelEl) labelEl.textContent = remain <= 0 ? (expiredLabel || label) : label;
+  if(numEl) numEl.textContent = fmtCountdown(remain);
+  return remain;
+}
+
 /* ================= 狀態 ================= */
 var role = null; // 'host' | 'player' | 'display'
 
@@ -1280,7 +1457,8 @@ var displays = {}; // displayId -> {lastSeen}，公播平台不算參賽者
 
 function newHostState(code){
   return { code:code, hostSid:uid(), secret:genSecret(), phase:"collecting", players:[], photos:[], currentId:null, votes:{}, round:0, finished:false,
-    roundPct:75, plannedRounds:null, lastOwnerId:null, awardHistory:[] };
+    roundPct:75, plannedRounds:null, lastOwnerId:null, awardHistory:[],
+    voteDeadlineAt:null, roundHistory:[] };
 }
 function hostPlayerById(id){ return H.players.find(function(p){return p.id===id;}); }
 function hostPhotoById(id){ return H.photos.find(function(p){return p.id===id;}); }
@@ -1321,8 +1499,19 @@ function publicStateFor(playerId){
        進度看起來跟大家一樣，不會因為少一人露餡。計分與獎項戰績仍排除本人。 */
     eligibleVoters: H.players.length,
     votedCount: Object.keys(H.votes).length,
+    /* 倒數同步：serverNow 是主持人現在時間，接收端據此校正本機時鐘；
+       uploadDeadlineAt 只給本人（自己的剩餘時間），公播拿整體截止；
+       voteDeadlineAt 全體一致。截止時間都是主持人時間戳。 */
+    serverNow: Date.now(),
+    uploadDeadlineAt: (function(){
+      var me = playerId ? hostPlayerById(playerId) : null;
+      return me && me.uploadDeadlineAt ? me.uploadDeadlineAt : null;
+    })(),
+    uploadOverallDeadlineAt: overallUploadDeadline(H.players),
+    voteDeadlineAt: H.voteDeadlineAt || null,
     current: null, myVote: null, isMine: false,
-    distribution: null, correctIds: null, gallery: null, leaderboard: null, mysteryAward: null
+    distribution: null, correctIds: null, gallery: null, leaderboard: null, mysteryAward: null,
+    roundHistory: null, innocent: null
   };
   pub.leaderboard = pub.players.slice().sort(function(a,b){ return (b.score-a.score) || a.nickname.localeCompare(b.nickname,"zh-Hant"); });
   if(cur && (H.phase==="voting" || H.phase==="revealed")){
@@ -1355,6 +1544,11 @@ function publicStateFor(playerId){
       return { id:ph.id, era:normalizeEra(ph.era), dataUrl:ph.dataUrl, ownerNickname: o?o.nickname:"（已離開）",
         isMysteryAward: !!(pub.mysteryAward && pub.mysteryAward.photoId === ph.id) };
     });
+    /* 逐回合回顧（照片本體在 gallery 裡用 photoId 對照，不重送大圖）
+       與最無辜排名：只在結束後公開，投票中不洩漏任何一輪的分布。 */
+    pub.roundHistory = (Array.isArray(H.roundHistory) ? H.roundHistory : []).slice()
+      .sort(function(a,b){ return (a.round||0) - (b.round||0); });
+    pub.innocent = innocentRanking();
   }
   return pub;
 }
@@ -1426,6 +1620,8 @@ function startHost(resume){
     if(!Array.isArray(H.photos)) H.photos = [];
     if(!H.votes || typeof H.votes !== "object") H.votes = {};
     if(!Array.isArray(H.awardHistory)) H.awardHistory = [];
+    if(!Array.isArray(H.roundHistory)) H.roundHistory = [];
+    if(!(H.voteDeadlineAt > 0)) H.voteDeadlineAt = null;
     if(!H.phase) H.phase = "collecting";
     if(!H.hostSid) H.hostSid = uid();
     if(!H.secret) H.secret = genSecret();
@@ -1458,8 +1654,40 @@ function startHost(resume){
         ph.result = { round: e.round, eligible: e.eligible,
           voted: e.voted, correct: e.correct };
     });
+    /* 倒數接續：已存的截止時間照原時間戳繼續（過期就是鎖定，
+       主持人可按延長救回）；舊版存檔沒有截止時間的人，
+       收集階段給新的 5 分鐘、投票中給新的 3 分鐘討論，不無故鎖人。 */
+    var resumeNow = Date.now();
+    H.players.forEach(function(p){
+      if(!(p.uploadDeadlineAt > 0)) p.uploadDeadlineAt = null;
+      if(H.phase === "collecting" && !p.uploadDeadlineAt &&
+         String(p.peerId||"").indexOf("manual-") !== 0)
+        p.uploadDeadlineAt = resumeNow + UPLOAD_LIMIT_MS;
+    });
+    if(H.phase === "voting" && !H.voteDeadlineAt)
+      H.voteDeadlineAt = resumeNow + VOTE_LIMIT_MS;
+    /* 舊版存檔沒有逐回合回顧：用已抽照片＋戰績補出回顧骨架，
+       分布標記為遺失（distribution:null），不捏造票數；
+       最無辜排名也會因此顯示無法判定。 */
+    if(!H.roundHistory.length){
+      var histByPhoto = {};
+      H.awardHistory.forEach(function(e){ if(e && e.photoId) histByPhoto[e.photoId] = e; });
+      H.photos.filter(function(ph){ return ph.used; }).forEach(function(ph, i){
+        var r = ph.result || histByPhoto[ph.id] || {};
+        var o = H.players.find(function(p){ return p.id === ph.ownerId; });
+        H.roundHistory.push({ round: Number(r.round) || (i + 1), photoId: ph.id,
+          ownerId: ph.ownerId, ownerNickname: o ? o.nickname : "（已離開）",
+          era: normalizeEra(ph.era), distribution: null, correctNames: null,
+          voted: Math.max(0, Number(r.voted) || 0),
+          eligible: Math.max(0, Number(r.eligible) || 0),
+          correct: Math.max(0, Number(r.correct) || 0) });
+      });
+    }
   } else { H = newHostState(genCode()); saveHost(); }
   hostRegens = 0; hostEverClaimed = false;
+  hostLockSig = H.players.filter(function(p){
+    return isUploadLockedAt(p, Date.now());
+  }).map(function(p){ return p.id; }).join(",");
   sentPhotoTo = {}; sentGalleryTo = {}; uploadsInFlight = {}; completedUploads = {}; displays = {}; proxyVoterId = null;
   manualEraOwnerId = null;
   renderRoomIdentity();
@@ -1602,6 +1830,16 @@ function publishToPlayer(playerId, msg){
   mqttPublish(topicFor(H.code, "toplayers"), msg);
 }
 
+/* 玩家上傳是否要拒絕（主持人代加走 addPhoto 本機路徑，不經過這裡）：
+   遊戲已開始或個人 5 分鐘已到，未完成的照片不能再傳；
+   已成功送達的照片保留，補確認（completedUploads）不受影響。 */
+function uploadRejectReason(player){
+  if(H.phase !== "collecting")
+    return "遊戲已經開始，這張來不及加入了";
+  if(isUploadLockedAt(player, Date.now()))
+    return "上傳時間到，這張未完成、不能再傳了（已送達的照片都保留）";
+  return null;
+}
 var PLAYER_ID_RE = /^[A-Za-z0-9_-]{4,80}$/;
 function assembleChunks(tr){
   var parts = [];
@@ -1649,6 +1887,11 @@ function handlePlayerMessage(data){
       player.connected = true;
       player.lastSeen = Date.now();
     }
+    /* 上傳限時：第一次用手機進房間（收集階段）起算 5 分鐘；
+       斷線重連沿用原截止時間，不重置（主持人延長才會變）。
+       主持人手動新增的人第一次用手機加入時才開始計時。 */
+    if(H.phase === "collecting" && !(player.uploadDeadlineAt > 0))
+      player.uploadDeadlineAt = Date.now() + UPLOAD_LIMIT_MS;
     delete sentPhotoTo[player.id];
     delete sentGalleryTo[player.id];
     publishToPlayer(playerId, { type:"welcome", playerId: player.id });
@@ -1671,6 +1914,12 @@ function handlePlayerMessage(data){
     if(completedUploads[upKey] != null){
       /* 確認遺失後的重送：照片已在池中，只補回確認，不重複加入 */
       publishToPlayer(me.id, {type:"uploaded", slot:completedUploads[upKey], uploadId:data.uploadId});
+      return;
+    }
+    var startReject = uploadRejectReason(me);
+    if(startReject){
+      publishToPlayer(me.id, {type:"upload-failed", slot:upSlot,
+        uploadId:data.uploadId, message:startReject});
       return;
     }
     var existing = uploadsInFlight[upKey];
@@ -1700,6 +1949,15 @@ function handlePlayerMessage(data){
     var doneKey = me.id + ":" + data.uploadId;
     if(completedUploads[doneKey] != null){
       publishToPlayer(me.id, {type:"uploaded", slot:completedUploads[doneKey], uploadId:data.uploadId});
+      return;
+    }
+    var doneReject = uploadRejectReason(me);
+    if(doneReject){
+      /* 傳到一半時間到／遊戲開始：未完成的不能再傳，已送達的保留 */
+      delete uploadsInFlight[doneKey];
+      publishToPlayer(me.id, {type:"upload-failed",
+        slot: normalizeSlot(data.slot), uploadId:data.uploadId, message:doneReject});
+      renderHost();
       return;
     }
     var tr = uploadsInFlight[doneKey];
@@ -1777,7 +2035,33 @@ function drawPhoto(){
   H.votes = {};
   H.round += 1;
   H.phase = "voting";
+  /* 每回合自動開始 3 分鐘討論倒數，時間到主持人端自動揭曉；
+     主持人可提早公布或 +1 分鐘延長。 */
+  H.voteDeadlineAt = Date.now() + VOTE_LIMIT_MS;
   broadcast();
+}
+/* 主持人延長上傳時間：所有已有截止時間的玩家一起延長（已過期的人
+   從現在起算延長量，等於解鎖救回）；之後才進房的人照舊 5 分鐘。 */
+function extendUpload(ms){
+  if(!H || H.phase !== "collecting") return;
+  var now = Date.now(), n = 0;
+  H.players.forEach(function(p){
+    if(p.uploadDeadlineAt > 0){
+      p.uploadDeadlineAt = Math.max(p.uploadDeadlineAt, now) + ms;
+      n++;
+    }
+  });
+  if(!n){ toast("還沒有參賽者進房間，進房後每人自動有 5 分鐘"); return; }
+  broadcast();
+  toast("上傳時間延長 " + Math.round(ms / 60000) + " 分鐘，全體同步更新 ⏰");
+}
+/* 主持人延長本回合討論時間 +1 分鐘 */
+function extendVote(ms){
+  if(!H || H.phase !== "voting") return;
+  var now = Date.now();
+  H.voteDeadlineAt = Math.max(H.voteDeadlineAt || now, now) + ms;
+  broadcast();
+  toast("討論時間延長 " + Math.round(ms / 60000) + " 分鐘 ⏰");
 }
 function reveal(){
   if(H.phase !== "voting") return; /* 重連重發狀態不會重複計分 */
@@ -1801,8 +2085,154 @@ function reveal(){
     voted: voted, correct: correct
   };
   recordAwardHistory(cur);
+  recordRoundHistory(cur);
+  H.voteDeadlineAt = null;
   H.phase = "revealed";
   broadcast();
+}
+/* 逐回合回顧紀錄：揭曉（或結束前補記）時把這一輪的照片、主人、
+   投票分布、答對名單快照存下來，隨房間存檔保存，還原後回顧與
+   最無辜排名仍正確。分布排除照片本人的假裝票；代投票照算。 */
+function recordRoundHistory(photo){
+  if(!photo) return;
+  if(!Array.isArray(H.roundHistory)) H.roundHistory = [];
+  var dist = {};
+  Object.keys(H.votes || {}).forEach(function(pid){
+    if(pid === photo.ownerId) return; /* 本人假裝票不計 */
+    var g = H.votes[pid]; dist[g] = (dist[g] || 0) + 1;
+  });
+  var owner = hostPlayerById(photo.ownerId);
+  var correctIds = Object.keys(H.votes || {}).filter(function(pid){
+    return H.votes[pid] === photo.ownerId && pid !== photo.ownerId;
+  });
+  var entry = {
+    round: H.round, photoId: photo.id, ownerId: photo.ownerId,
+    ownerNickname: owner ? owner.nickname : "（已離開）",
+    era: normalizeEra(photo.era),
+    distribution: H.players.map(function(p){
+      return { id: p.id, nickname: p.nickname, count: dist[p.id] || 0 };
+    }),
+    correctNames: correctIds.map(function(pid){
+      var p = hostPlayerById(pid); return p ? p.nickname : "";
+    }).filter(Boolean),
+    voted: Object.keys(H.votes || {}).filter(function(pid){
+      return pid !== photo.ownerId;
+    }).length,
+    eligible: H.players.filter(function(p){ return p.id !== photo.ownerId; }).length,
+    correct: correctIds.length
+  };
+  var idx = H.roundHistory.findIndex(function(e){ return e.photoId === photo.id; });
+  if(idx >= 0) H.roundHistory.splice(idx, 1, entry); else H.roundHistory.push(entry);
+}
+/* 「怎麼每張照片都是你卻不是你」最無辜排名：每個人被誤投的次數
+   （照片不是他的、卻被投給他的票；本人假裝票已在分布中排除，
+   投給真正主人的票是答對、不算誤投；代投票照算）。
+   回傳完整排名（每人幾次）、總誤投數、資料是否完整；
+   舊存檔分布遺失時 complete=false，不硬頒、不捏造。 */
+function innocentRanking(){
+  var history = Array.isArray(H.roundHistory) ? H.roundHistory : [];
+  var byPhoto = {};
+  history.forEach(function(e){ if(e && e.photoId) byPhoto[e.photoId] = e; });
+  var complete = true;
+  H.photos.forEach(function(ph){
+    if(!ph.used) return;
+    var e = byPhoto[ph.id];
+    if(!e || !Array.isArray(e.distribution)) complete = false;
+  });
+  var mis = {}, names = {};
+  H.players.forEach(function(p){ mis[p.id] = 0; names[p.id] = p.nickname; });
+  var totalMis = 0;
+  history.forEach(function(e){
+    if(!e || !Array.isArray(e.distribution)) return;
+    e.distribution.forEach(function(d){
+      if(!d || d.id === e.ownerId) return; /* 投給主人是答對，不是誤投 */
+      var n = Math.max(0, Number(d.count) || 0);
+      if(mis[d.id] == null) mis[d.id] = 0;
+      if(!names[d.id]) names[d.id] = d.nickname || "（已離開）";
+      mis[d.id] += n; totalMis += n;
+    });
+  });
+  var rows = Object.keys(mis).map(function(id){
+    return { id: id, nickname: names[id], mis: mis[id] };
+  }).sort(function(a,b){
+    return (b.mis - a.mis) || a.nickname.localeCompare(b.nickname, "zh-Hant");
+  });
+  return { rows: rows, totalMis: totalMis, complete: complete };
+}
+function innocentHTML(result, big){
+  if(!result || !result.rows || !result.rows.length) return "";
+  var cls = "innocent-card" + (big ? " disp" : "");
+  if(!result.complete){
+    return '<div class="' + cls + '">' +
+      '<p class="inn-kicker">😇 另外公布一個獎</p>' +
+      '<h3 class="inn-title">怎麼每張照片都是你卻不是你</h3>' +
+      '<p class="inn-sub">本場投票分布紀錄不完整，無法判定最無辜的是誰。</p></div>';
+  }
+  if(!result.totalMis){
+    return '<div class="' + cls + '">' +
+      '<p class="inn-kicker">😇 另外公布一個獎</p>' +
+      '<h3 class="inn-title">怎麼每張照片都是你卻不是你</h3>' +
+      '<p class="inn-sub">本場竟然沒有人被誤投，大家的眼睛都太利了，最無辜獎從缺！</p></div>';
+  }
+  var topMis = result.rows[0].mis;
+  var winners = result.rows.filter(function(r){ return r.mis === topMis; });
+  var rankRows = result.rows.map(function(r){
+    var rank = 1 + result.rows.filter(function(x){ return x.mis > r.mis; }).length;
+    return '<div class="inn-row' + (r.mis === topMis ? " top" : "") + '">' +
+      '<span class="inn-rk">' + (r.mis === topMis ? "😇" : rank) + '</span>' +
+      '<span class="inn-nm">' + esc(r.nickname) + '</span>' +
+      '<span>被誤投 ' + r.mis + ' 次</span></div>';
+  }).join("");
+  return '<div class="' + cls + '">' +
+    '<p class="inn-kicker">😇 另外公布一個獎</p>' +
+    '<h3 class="inn-title">怎麼每張照片都是你卻不是你</h3>' +
+    '<p class="inn-sub">最無辜獎：明明不是你，大家卻一直猜你！</p>' +
+    '<p class="inn-winners">' + winners.map(function(w){
+      return '<span class="hl">' + esc(w.nickname) + '</span>';
+    }).join("") + '</p>' +
+    '<p class="inn-battle">整場被誤投 ' + topMis + ' 次' +
+      (winners.length > 1 ? "（" + winners.length + " 人並列最無辜）" : "") +
+      '，照片明明都不是你啊！</p>' +
+    '<div class="innocent-rank">' + rankRows + '</div></div>';
+}
+/* 逐回合回顧 HTML：photoUrlFor(photoId) 取照片本體（主持人從照片池、
+   玩家／公播從 gallery 快取）；分布或答對名單遺失時照實標示。 */
+function reviewHTML(history, photoUrlFor){
+  if(!history || !history.length) return "";
+  return history.slice()
+    .sort(function(a,b){ return (a.round||0) - (b.round||0); })
+    .map(function(e){
+      var url = photoUrlFor ? photoUrlFor(e.photoId) : null;
+      var img = /^data:image\/(jpeg|png|webp);base64,/.test(url || "")
+        ? '<img class="review-photo" src="' + esc(url) + '" alt="第 ' + e.round + ' 輪的照片，主人是 ' + esc(e.ownerNickname) + '">'
+        : '<div class="stage-empty">這張照片的影像不在這台裝置上</div>';
+      var body;
+      if(Array.isArray(e.distribution)){
+        var total = Math.max(1, e.distribution.reduce(function(a,d){
+          return a + (Number(d.count) || 0);
+        }, 0));
+        var bars = e.distribution.map(function(d){
+          var n = Number(d.count) || 0;
+          return '<div class="bar-row"><span style="font-weight:700">' + esc(d.nickname) + '</span>' +
+            '<span class="bar-track"><span class="bar-fill' + (d.id === e.ownerId ? " correct" : "") +
+            '" style="width:' + Math.round(n / total * 100) + '%"></span></span>' +
+            '<span>' + n + ' 票</span></div>';
+        }).join("");
+        var correctText = (e.correctNames && e.correctNames.length)
+          ? "🎉 答對的人：" + e.correctNames.map(esc).join("、")
+          : "這一輪沒有人答對，主人藏得太好了！";
+        body = bars + '<p class="review-correct">' + correctText + '</p>' +
+          '<p class="muted small" style="margin:4px 0 0">' + e.voted + ' 人投票 · ' +
+          e.correct + ' 人答對</p>';
+      } else {
+        body = '<p class="review-correct">這一輪的投票分布紀錄遺失（舊版存檔），' +
+          '只剩戰績：' + e.voted + ' 人投票、' + e.correct + ' 人答對。</p>';
+      }
+      return '<div class="review-card"><h4>第 ' + e.round + ' 輪 · ' +
+        esc(eraHint(e.era).replace("提示：", "")) + '</h4>' + img +
+        '<p class="review-owner">主人是：<span class="hl">' + esc(e.ownerNickname) + '</span>！</p>' +
+        body + '</div>';
+    }).join("");
 }
 function recordAwardHistory(photo){
   if(!photo || !photo.result) return;
@@ -1913,8 +2343,11 @@ function finishGame(){
         voted: voted, correct: correct };
       recordAwardHistory(cur);
     }
+    /* 逐回合回顧與最無辜排名也要算進這一輪（投票中直接結束也算，
+       分布排除本人假裝票）；votes 清空前必須先記錄。 */
+    recordRoundHistory(cur);
   }
-  H.phase = "finished"; H.currentId = null; H.votes = {};
+  H.phase = "finished"; H.currentId = null; H.votes = {}; H.voteDeadlineAt = null;
   broadcast();
 }
 function renderSteps(el, phase){
@@ -1936,6 +2369,28 @@ function leaderboardHTML(lb){
       '<span class="nm grow" style="font-weight:700">'+esc(p.nickname)+'</span>' +
       '<span class="score">'+p.score+' <span class="small muted">題</span></span></div>';
   }).join("");
+}
+/* 主持台倒數橫幅：收集階段顯示整體（最晚一位）上傳截止＋延長按鈕，
+   投票階段顯示討論截止＋延長按鈕，其他階段隱藏。 */
+function paintHostTimer(){
+  var box = $("host-timer"); if(!box || !H) return;
+  var now = Date.now();
+  $("btn-extend-upload-1").classList.toggle("hidden", H.phase !== "collecting");
+  $("btn-extend-upload-3").classList.toggle("hidden", H.phase !== "collecting");
+  $("btn-extend-vote").classList.toggle("hidden", H.phase !== "voting");
+  if(H.phase === "collecting"){
+    var dl = overallUploadDeadline(H.players);
+    paintTimer(box, $("host-timer-label"), $("host-timer-num"),
+      dl ? "⏰ 上傳倒數（最晚一位截止，每人進房起算 5 分鐘）"
+         : "⏰ 每位玩家進房間後有 5 分鐘上傳，等待加入…",
+      dl, now, "⏰ 上傳時間到（未完成的已鎖定，可延長救回或代加）");
+  } else if(H.phase === "voting"){
+    paintTimer(box, $("host-timer-label"), $("host-timer-num"),
+      "⏰ 討論倒數（時間到自動揭曉）", H.voteDeadlineAt, now,
+      "⏰ 時間到，揭曉中…");
+  } else {
+    box.classList.add("hidden");
+  }
 }
 function renderProxyPanel(){
   var panel = $("host-proxy-panel");
@@ -2028,10 +2483,26 @@ function renderHost(){
       var label = "第"+SLOT_WORDS[slot]+"張 " + (done ? "✓已完成" : (receiving ? "接收中…" : (slot>2 ? "選填" : "未上傳")));
       return '<span class="slot-chip '+cls+'">'+label+'</span>';
     }).join("");
+    var remainBadge = "";
+    if(H.phase === "collecting"){
+      if(cnt === 0)
+        remainBadge = '<span class="upload-remain none">⚠️ 還沒傳照片</span>';
+      else if(cnt === 1)
+        remainBadge = '<span class="upload-remain none">⚠️ 只傳了 1 張</span>';
+      if(p.uploadDeadlineAt){
+        var lockedNow = isUploadLockedAt(p, Date.now());
+        remainBadge += '<span class="upload-remain' + (lockedNow ? " locked" : "") +
+          '" data-upload-remain="' + esc(p.id) + '">' +
+          (lockedNow ? "⏰ 上傳已鎖定" :
+            "⏰ 上傳還剩 " + fmtCountdown(p.uploadDeadlineAt - Date.now())) + '</span>';
+      } else if(isProxyPlayer(p)){
+        remainBadge += '<span class="upload-remain locked">代加不受限時</span>';
+      }
+    }
     return '<div class="prow"><span class="dot'+(p.connected?" on":"")+'"></span>' +
       '<span class="nm">'+esc(p.nickname)+(isProxyPlayer(p)?' <span class="tiny muted">（代投）</span>':"")+'</span>' +
       '<span class="up-badge'+(cnt>=2?" yes":"")+'">照片 '+cnt+' 張</span>' +
-      '<span class="pill">'+(p.score||0)+' 分</span>' +
+      '<span class="pill">'+(p.score||0)+' 分</span>' + remainBadge +
       '<span class="slot-chips">'+chips+'</span></div>';
   }).join("");
   $("host-player-empty").style.display = H.players.length ? "none" : "block";
@@ -2057,7 +2528,18 @@ function renderHost(){
     $("host-stage-photo").classList.add("hidden"); $("host-stage-empty").classList.remove("hidden");
     $("host-stage-meta").innerHTML = "";
     $("host-reveal-box").classList.add("hidden");
-    hint.textContent = H.photos.length >= 2 ? "照片夠了！可以開始抽題。" : "至少需要 2 張照片才能開始（目前 " + H.photos.length + " 張）。";
+    var noPhotoNames = H.players.filter(function(p){
+      return !H.photos.some(function(ph){ return ph.ownerId === p.id; });
+    }).map(function(p){ return p.nickname; });
+    var shortNames = H.players.filter(function(p){
+      return H.photos.filter(function(ph){ return ph.ownerId === p.id; }).length === 1;
+    }).map(function(p){ return p.nickname; });
+    var warnText = "";
+    if(noPhotoNames.length) warnText += "⚠️ 還沒傳照片：" + noPhotoNames.join("、") + "。";
+    if(shortNames.length) warnText += "只傳了 1 張：" + shortNames.join("、") + "。";
+    hint.textContent = (warnText ? warnText + "你可以等他、延長上傳時間、在左側代加照片，或直接提早開始。" :
+      (H.photos.length >= 2 ? "照片夠了！可以提早開始抽題，不必等倒數結束。" :
+        "至少需要 2 張照片才能開始（目前 " + H.photos.length + " 張）。每位玩家進房間後有 5 分鐘上傳。"));
   } else if(cur){
     $("host-stage-empty").classList.add("hidden");
     var img = $("host-stage-photo"); img.classList.remove("hidden"); img.src = cur.dataUrl;
@@ -2087,22 +2569,32 @@ function renderHost(){
         : "已達本場回合數，下一輪將直接進入最終排行；沒抽到的照片不會公開。";
     } else {
       $("host-reveal-box").classList.add("hidden");
-      hint.textContent = "大家正在用手機投票。票數分布先保密，等你按「揭曉答案」才公布。";
+      hint.textContent = (votedEligible > 0 && votedCount >= votedEligible)
+        ? "🎉 全員都投完了！可以提早公布，不必等倒數結束（不強制，你決定）。"
+        : "大家正在討論投票，倒數結束會自動揭曉；你也可以隨時提早公布，或按「討論 +1 分鐘」延長。票數分布先保密，揭曉才公布。";
     }
   }
   if(H.phase === "finished"){
     title.textContent = "🎉 遊戲結束 — 最終排行";
     $("host-stage-photo").classList.add("hidden"); $("host-stage-empty").classList.remove("hidden");
-    $("host-stage-empty").innerHTML = '<p style="font-size:1.15rem;font-weight:800;color:var(--ink);margin:0 0 6px">本場回合結束！</p><p style="margin:0">看看下方排行榜誰是本場慧眼識珠，也別錯過「深藏不露獎」——最讓人猜不出來的那張照片；往下翻還有回顧相簿（只顯示抽過的照片）。</p>';
+    $("host-stage-empty").innerHTML = '<p style="font-size:1.15rem;font-weight:800;color:var(--ink);margin:0 0 6px">本場回合結束！</p><p style="margin:0">看看下方排行榜誰是本場慧眼識珠，也別錯過「深藏不露獎」與「怎麼每張照片都是你卻不是你」最無辜獎；往下翻還有回顧相簿與逐回合回顧（只顯示抽過的照片）。</p>';
     $("host-stage-meta").innerHTML = ""; $("host-reveal-box").classList.add("hidden");
     hint.textContent = "想再玩一場？到左下方「危險區」重置，或直接重新整理後建立新房間。";
   }
+  /* 倒數橫幅（tick 每 0.25 秒更新數字；這裡決定顯示哪一種） */
+  paintHostTimer();
   /* 按鈕狀態 */
   var remain = H.photos.filter(function(p){return !p.used;}).length;
   $("btn-draw").classList.toggle("hidden", !(H.phase==="collecting"));
   $("btn-draw").disabled = H.photos.length < 2;
-  $("btn-draw").textContent = H.round === 0 ? "🎲 隨機抽一張，開始投票" : "🎲 隨機抽一張";
+  var overallDl = overallUploadDeadline(H.players);
+  $("btn-draw").textContent = (overallDl && Date.now() < overallDl)
+    ? "🎲 提早開始：隨機抽一張，開始投票"
+    : "🎲 隨機抽一張，開始投票";
   $("btn-reveal").classList.toggle("hidden", H.phase!=="voting");
+  $("btn-reveal").textContent = (votedEligible > 0 && votedCount >= votedEligible)
+    ? "📣 全員投完，提早公布！"
+    : "📣 提早公布（揭曉答案）";
   $("btn-next").classList.toggle("hidden", H.phase!=="revealed");
   $("btn-next").textContent = (remain > 0 && H.round < currentPlannedRounds()) ? "下一輪 →" : "看最終排行 🏆";
   $("btn-finish-early").classList.toggle("hidden", !(H.phase==="voting"||H.phase==="revealed"));
@@ -2114,21 +2606,31 @@ function renderHost(){
   var hostHasRevealed = H.phase === "revealed" || H.phase === "finished" || H.round > 1;
   $("host-lb-empty").classList.toggle("hidden",
     hostHasRevealed || lb.some(function(p){return (p.score||0)>0;}));
-  /* 深藏不露獎 + 相簿（結束時） */
+  /* 深藏不露獎 + 最無辜獎 + 相簿 + 逐回合回顧（結束時） */
   if(H.phase === "finished"){
     var award = mysteryAward();
     var winPhoto = award ? hostPhotoById(award.photoId) : null;
     $("host-award-card").classList.toggle("hidden", !award);
     $("host-award-card").innerHTML = mysteryAwardHTML(award, winPhoto ? winPhoto.dataUrl : null, false);
+    var innocent = innocentRanking();
+    $("host-innocent-card").classList.toggle("hidden", !innocent.rows.length);
+    $("host-innocent-card").innerHTML = innocentHTML(innocent, false);
     $("host-gallery-card").classList.remove("hidden");
     $("host-gallery").innerHTML = H.photos.filter(function(ph){ return ph.used; }).map(function(ph){
       var o = hostPlayerById(ph.ownerId);
       return galleryItemHTML(ph.dataUrl, o ? o.nickname : "（已離開）", ph.era,
         !!(award && award.photoId === ph.id));
     }).join("");
+    var hasReview = Array.isArray(H.roundHistory) && H.roundHistory.length > 0;
+    $("host-review-card").classList.toggle("hidden", !hasReview);
+    $("host-review").innerHTML = hasReview ? reviewHTML(H.roundHistory, function(photoId){
+      var ph = hostPhotoById(photoId); return ph ? ph.dataUrl : null;
+    }) : "";
   } else {
     $("host-award-card").classList.add("hidden"); $("host-award-card").innerHTML = "";
+    $("host-innocent-card").classList.add("hidden"); $("host-innocent-card").innerHTML = "";
     $("host-gallery-card").classList.add("hidden");
+    $("host-review-card").classList.add("hidden"); $("host-review").innerHTML = "";
   }
   renderProxyPanel();
 }
@@ -2139,7 +2641,32 @@ var P = { code:null, nickname:null, playerId:null, secret:null, state:null, reco
   presence:"unknown", lastPresenceAt:0, joinBlocked:false,
   joinTimer:null, pingTimer:null, probeTimer:null, relayWarnTimer:null,
   everConnectedRelay:false, connectStartedAt:0, lastProbeAt:0, probeCount:0,
-  offlineSince:0, photoCache:{} };
+  offlineSince:0, photoCache:{}, clockOffset:0, uploadLockedShown:false };
+/* 以主持人時間為準的現在時間（收到狀態時用 serverNow 校正偏差） */
+function playerNow(){ return Date.now() + (P.clockOffset || 0); }
+function isPlayerUploadLocked(){
+  var S = P.state; if(!S) return false;
+  if(S.phase !== "collecting") return true;
+  return !!(S.uploadDeadlineAt && playerNow() >= S.uploadDeadlineAt);
+}
+function paintPlayerTimer(){
+  var box = $("p-timer"); if(!box) return;
+  var S = P.state;
+  if(!S || (S.phase !== "collecting" && S.phase !== "voting")){
+    box.classList.add("hidden"); return;
+  }
+  if(S.phase === "collecting"){
+    paintTimer(box, $("p-timer-label"), $("p-timer-num"),
+      S.uploadDeadlineAt ? "⏰ 你的上傳時間還剩（進房起算 5 分鐘）"
+                         : "⏰ 上傳限時 5 分鐘，等待主持人同步…",
+      S.uploadDeadlineAt, playerNow(),
+      "⏰ 上傳時間到（已送達的保留，未完成的鎖定）");
+  } else {
+    paintTimer(box, $("p-timer-label"), $("p-timer-num"),
+      "⏰ 討論倒數（時間到自動揭曉）", S.voteDeadlineAt, playerNow(),
+      "⏰ 時間到，等主持人揭曉…");
+  }
+}
 /* 一次嘗試要能讓雙中繼輪替補連、探測其他組合，再判定找不到房間 */
 var CONNECT_TIMEOUT_MS = 28000;
 var MAX_CONNECT_RETRIES = 2;
@@ -2457,6 +2984,9 @@ function handleHostData(data){
   if(data.type === "state"){
     clearConnectTimer(); P.connecting = false;
     P.state = data.state; P.joined = true; P.gotState = true;
+    /* 用主持人的 serverNow 校正本機時鐘，倒數以主持人為準、重連接續 */
+    if(data.state && data.state.serverNow)
+      P.clockOffset = data.state.serverNow - Date.now();
     P.reconnects = 0; P.attempt = 0;
     P.offlineSince = 0; P.probeCount = 0;
     /* 主持人只在第一次廣播帶照片本體，之後用 id 對照本機快取 */
@@ -2500,11 +3030,19 @@ function refreshUploadUI(slot){
       (slot > 2 ? "選填未加" : "尚未送出");
     badge.style.color = ust.status === "failed" ? "var(--bad)" : "var(--teal)";
   }
+  var locked = isPlayerUploadLocked();
   var retryBtn = $("btn-retry-" + slot);
-  if(retryBtn) retryBtn.classList.toggle("hidden", ust.status !== "failed");
+  if(retryBtn){
+    retryBtn.classList.toggle("hidden", ust.status !== "failed");
+    retryBtn.disabled = locked;
+  }
+  var fileInput = $("p-file-" + slot);
+  if(fileInput) fileInput.disabled = locked;
+  var pickLabel = document.querySelector('label.filepick[for="p-file-' + slot + '"]');
+  if(pickLabel) pickLabel.classList.toggle("locked", locked);
   var upBtn = $("btn-upload-" + slot);
   if(upBtn){
-    upBtn.disabled = ust.status === "uploading" || !pendingPhotos[slot];
+    upBtn.disabled = locked || ust.status === "uploading" || !pendingPhotos[slot];
     upBtn.textContent = ust.status === "uploading"
       ? "傳送中，等主持人確認…"
       : "送出第" + SLOT_WORDS[slot] + "張";
@@ -2567,6 +3105,12 @@ function sendUpload(slot, reuse){
   slot = normalizeSlot(slot);
   var ust = uploadStates[slot];
   if(ust.status === "uploading") return;
+  if(isPlayerUploadLocked()){
+    toast(P.state && P.state.phase !== "collecting"
+      ? "遊戲已經開始，這張來不及加入了"
+      : "⏰ 上傳時間到，未完成的不能再傳（主持人延長後可再傳）");
+    return;
+  }
   if(!pendingPhotos[slot]){ toast("先選一張照片"); return; }
   if(!reuse || !ust.uploadId){
     ust.uploadId = "u-" + uid();
@@ -2592,6 +3136,9 @@ function renderPlayer(){
   var me = S.players.find(function(p){return p.id===P.playerId;}) || S.players.find(function(p){return p.nickname===P.nickname;});
   if(me){ P.playerId = me.id; $("p-myscore").textContent = me.score; }
   renderSteps($("player-steps"), S.phase);
+  paintPlayerTimer();
+  P.uploadLockedShown = isPlayerUploadLocked() && S.phase === "collecting";
+  $("p-upload-locked").classList.toggle("hidden", !P.uploadLockedShown);
   $("p-player-count").textContent = S.players.length;
   var myUploadCount = (S.myUploads || []).length;
   [1,2,3,4].forEach(function(slot){
@@ -2613,9 +3160,11 @@ function renderPlayer(){
   if(S.phase === "collecting"){
     if(myUploadCount > 0){ secWait.classList.remove("hidden");
       $("p-wait-title").textContent = "已送出 " + myUploadCount + " 張 ✓";
-      $("p-wait-text").textContent = (myUploadCount >= 2)
-        ? "必備的兩張都到齊了，等主持人開始抽題。想增加難度還可以再加第 3、4 張；遊戲開始前想換任何一張都還來得及。"
-        : "還差一張必備照片，送出第二張就完成囉！";
+      $("p-wait-text").textContent = P.uploadLockedShown
+        ? "上傳時間到，已送達的 " + myUploadCount + " 張都保留。等主持人開始抽題（主持人延長上傳時間的話會自動解鎖）。"
+        : (myUploadCount >= 2)
+        ? "必備的兩張都到齊了，等主持人開始抽題（主持人可以提早開始，不必等倒數）。想增加難度還可以再加第 3、4 張；倒數結束前想換任何一張都還來得及。"
+        : "還差一張必備照片，倒數結束前送出第二張就完成囉！";
       secUpload.classList.remove("hidden"); }
     else secUpload.classList.remove("hidden");
   }
@@ -2663,7 +3212,7 @@ function renderPlayer(){
     secWait.classList.remove("hidden");
     var top = S.leaderboard && S.leaderboard[0];
     $("p-wait-title").textContent = "🎉 遊戲結束！";
-    $("p-wait-text").textContent = top ? ("本場慧眼識珠是 " + top.nickname + "，答對 " + top.score + " 題。往下看最終排行、深藏不露獎和回顧相簿吧！") : "本場回合結束，往下看最終排行。";
+    $("p-wait-text").textContent = top ? ("本場慧眼識珠是 " + top.nickname + "，答對 " + top.score + " 題。往下看最終排行、深藏不露獎、最無辜獎、回顧相簿和逐回合回顧吧！") : "本場回合結束，往下看最終排行。";
   }
   else {
     secWait.classList.remove("hidden");
@@ -2677,20 +3226,31 @@ function renderPlayer(){
   var playerHasRevealed = S.phase === "revealed" || S.phase === "finished" || S.round > 1;
   $("p-lb-empty").classList.toggle("hidden",
     playerHasRevealed || lb.some(function(p){return p.score>0;}));
-  /* 深藏不露獎 + 相簿（獎項照片從相簿同一份資料取，不重送大圖） */
+  /* 深藏不露獎 + 最無辜獎 + 相簿 + 逐回合回顧（照片從相簿同一份資料取） */
   if(S.phase === "finished" && S.gallery){
     var awardPhoto = S.mysteryAward
       ? S.gallery.find(function(g){ return g.id === S.mysteryAward.photoId; }) : null;
     $("p-award-card").classList.toggle("hidden", !S.mysteryAward);
     $("p-award-card").innerHTML = mysteryAwardHTML(S.mysteryAward,
       awardPhoto ? awardPhoto.dataUrl : null, false);
+    $("p-innocent-card").classList.toggle("hidden",
+      !(S.innocent && S.innocent.rows && S.innocent.rows.length));
+    $("p-innocent-card").innerHTML = innocentHTML(S.innocent, false);
     $("p-gallery-card").classList.remove("hidden");
     $("p-gallery").innerHTML = S.gallery.filter(function(g){ return /^data:image\/(jpeg|png|webp);base64,/.test(g.dataUrl||""); }).map(function(g){
       return galleryItemHTML(g.dataUrl, g.ownerNickname, g.era, !!g.isMysteryAward);
     }).join("");
+    var pHasReview = Array.isArray(S.roundHistory) && S.roundHistory.length > 0;
+    $("p-review-card").classList.toggle("hidden", !pHasReview);
+    $("p-review").innerHTML = pHasReview ? reviewHTML(S.roundHistory, function(photoId){
+      var g = S.gallery.find(function(x){ return x.id === photoId; });
+      return g ? g.dataUrl : (P.photoCache[photoId] || null);
+    }) : "";
   } else {
     $("p-award-card").classList.add("hidden"); $("p-award-card").innerHTML = "";
+    $("p-innocent-card").classList.add("hidden"); $("p-innocent-card").innerHTML = "";
     $("p-gallery-card").classList.add("hidden");
+    $("p-review-card").classList.add("hidden"); $("p-review").innerHTML = "";
   }
 }
 
@@ -2699,7 +3259,28 @@ function renderPlayer(){
 var D = { code:null, secret:null, displayId:"d-" + uid(), state:null,
   gotState:false, joinTimer:null, pingTimer:null, probeTimer:null,
   relayWarnTimer:null, everConnectedRelay:false, connectStartedAt:0,
-  lastPresenceAt:0, offlineSince:0, lastProbeAt:0, photoCache:{} };
+  lastPresenceAt:0, offlineSince:0, lastProbeAt:0, photoCache:{}, clockOffset:0 };
+function displayNow(){ return Date.now() + (D.clockOffset || 0); }
+function paintDisplayTimers(){
+  var S = D.state;
+  var upBox = $("disp-upload-timer"), voteBox = $("disp-vote-timer");
+  if(upBox){
+    if(S && S.phase === "collecting"){
+      paintTimer(upBox, $("disp-upload-timer-label"), $("disp-upload-timer-num"),
+        S.uploadOverallDeadlineAt ? "⏰ 上傳倒數（每人進房起算 5 分鐘）"
+                                  : "⏰ 每人進房後有 5 分鐘上傳",
+        S.uploadOverallDeadlineAt, displayNow(),
+        "⏰ 上傳時間到，等主持人開始！");
+    } else upBox.classList.add("hidden");
+  }
+  if(voteBox){
+    if(S && S.phase === "voting"){
+      paintTimer(voteBox, $("disp-vote-timer-label"), $("disp-vote-timer-num"),
+        "⏰ 討論倒數，時間到自動揭曉", S.voteDeadlineAt, displayNow(),
+        "⏰ 時間到，揭曉中…");
+    } else voteBox.classList.add("hidden");
+  }
+}
 function setDisplayConn(cls, text){
   setDot($("disp-conn-dot"), cls);
   if($("disp-conn-text")) $("disp-conn-text").textContent = text;
@@ -2787,6 +3368,8 @@ function connectDisplay(){
         } else if(topic === topicFor(D.code, "toplayers")){
           if(!data || data.type !== "state" || data.target !== D.displayId) return;
           D.state = data.state; D.gotState = true; D.offlineSince = 0;
+          if(data.state && data.state.serverNow)
+            D.clockOffset = data.state.serverNow - Date.now();
           var S = D.state;
           if(S.current){
             if(S.current.dataUrl) D.photoCache[S.current.id] = S.current.dataUrl;
@@ -2840,7 +3423,8 @@ function renderDisplay(){
     $("disp-count-players").textContent = S ? S.players.length : 0;
     $("disp-lobby-note").textContent = !S
       ? "正在連上主持人的房間…"
-      : "照片收集中（每人至少兩張，想增加難度可再加），等主持人開始抽題…";
+      : "照片收集中（每人進房後 5 分鐘、至少兩張，想增加難度可再加），主持人可以提早開始或延長上傳時間…";
+    paintDisplayTimers();
     return;
   }
   if(S.phase === "voting" && S.current){
@@ -2850,6 +3434,7 @@ function renderDisplay(){
     if(S.current.dataUrl) $("disp-photo").src = S.current.dataUrl;
     /* 只顯示投票進度，票數分布揭曉前保密 */
     $("disp-voted").textContent = S.votedCount + " / " + S.eligibleVoters;
+    paintDisplayTimers();
     return;
   }
   if(S.phase === "revealed" && S.current){
@@ -2882,6 +3467,7 @@ function renderDisplay(){
       ? S.gallery.find(function(g){ return g.id === S.mysteryAward.photoId; }) : null;
     $("disp-award-card").innerHTML = mysteryAwardHTML(S.mysteryAward,
       dispAwardPhoto ? dispAwardPhoto.dataUrl : null, true);
+    $("disp-innocent-card").innerHTML = innocentHTML(S.innocent, true);
     if(S.gallery){
       $("disp-gallery").innerHTML = S.gallery.filter(function(g){
         return /^data:image\/(jpeg|png|webp);base64,/.test(g.dataUrl || "");
@@ -2889,6 +3475,11 @@ function renderDisplay(){
         return galleryItemHTML(g.dataUrl, g.ownerNickname, g.era, !!g.isMysteryAward);
       }).join("");
     }
+    $("disp-review").innerHTML = reviewHTML(S.roundHistory || [], function(photoId){
+      var g = S.gallery ? S.gallery.find(function(x){ return x.id === photoId; }) : null;
+      return g ? g.dataUrl : (D.photoCache[photoId] || null);
+    });
+    paintDisplayTimers();
     return;
   }
   lobby.classList.remove("hidden");
@@ -2939,6 +3530,11 @@ $("manual-owner").addEventListener("change", function(){
 [1,2,3,4].forEach(function(slot){
   $("p-file-" + slot).addEventListener("change", function(){
     var f = this.files && this.files[0]; if(!f) return;
+    if(isPlayerUploadLocked()){
+      toast("⏰ 上傳時間到，未完成的不能再傳（主持人延長後可再傳）");
+      this.value = "";
+      return;
+    }
     if(uploadStates[slot].status === "uploading"){
       toast("第" + SLOT_WORDS[slot] + "張傳送中，等主持人確認後再換");
       this.value = "";
@@ -2997,6 +3593,9 @@ $("btn-manual-player").addEventListener("click", function(){
 
 $("btn-draw").addEventListener("click", drawPhoto);
 $("btn-reveal").addEventListener("click", reveal);
+$("btn-extend-upload-1").addEventListener("click", function(){ extendUpload(60 * 1000); });
+$("btn-extend-upload-3").addEventListener("click", function(){ extendUpload(3 * 60 * 1000); });
+$("btn-extend-vote").addEventListener("click", function(){ extendVote(60 * 1000); });
 $("btn-next").addEventListener("click", function(){
   if(H.round < currentPlannedRounds() &&
      H.photos.some(function(p){return !p.used;})) drawPhoto();
@@ -3138,6 +3737,58 @@ $("btn-discard-host").addEventListener("click", function(){
   try{ localStorage.removeItem(LS_KEY); }catch(e){}
   $("host-restore-card").classList.add("hidden");
 });
+
+/* ================= 倒數 tick（每 0.25 秒） =================
+   主持人端是計時權威：投票討論到時自動揭曉；上傳有人剛被鎖定時
+   廣播一次讓所有畫面同步。玩家／公播只更新倒數數字（以主持人
+   時間校正），鎖定狀態改變時重繪一次把上傳介面鎖上／解鎖。 */
+var hostLockSig = "";
+setInterval(function(){
+  if(role === "host" && H){
+    var now = Date.now();
+    if(H.phase === "voting" && H.voteDeadlineAt && now >= H.voteDeadlineAt){
+      toast("⏰ 討論時間到，自動揭曉！");
+      reveal();
+      return;
+    }
+    paintHostTimer();
+    if(H.phase === "collecting"){
+      /* 每位玩家列上的剩餘時間即時更新（不整頁重繪） */
+      document.querySelectorAll("[data-upload-remain]").forEach(function(el){
+        var p = hostPlayerById(el.getAttribute("data-upload-remain"));
+        if(!p || !p.uploadDeadlineAt) return;
+        var locked = isUploadLockedAt(p, now);
+        el.classList.toggle("locked", locked);
+        el.textContent = locked ? "⏰ 上傳已鎖定"
+          : "⏰ 上傳還剩 " + fmtCountdown(p.uploadDeadlineAt - now);
+      });
+      var sig = H.players.filter(function(p){
+        return isUploadLockedAt(p, now);
+      }).map(function(p){ return p.id; }).join(",");
+      if(sig !== hostLockSig){
+        var newlyLocked = sig && sig !== hostLockSig;
+        hostLockSig = sig;
+        if(newlyLocked){
+          var names = H.players.filter(function(p){
+            return isUploadLockedAt(p, now);
+          }).map(function(p){ return p.nickname; });
+          toast("⏰ 上傳時間到，已鎖定：" + names.join("、") +
+            "（可延長救回或代加照片）");
+        }
+        broadcast();
+      }
+    }
+  } else if(role === "player" && P.state){
+    paintPlayerTimer();
+    var lockedNow = isPlayerUploadLocked() && P.state.phase === "collecting";
+    if(lockedNow !== P.uploadLockedShown){
+      if(lockedNow) toast("⏰ 上傳時間到！已送達的照片保留，未完成的鎖定");
+      renderPlayer();
+    }
+  } else if(role === "display" && D.state){
+    paintDisplayTimers();
+  }
+}, 250);
 
 /* ================= 啟動 ================= */
 (function init(){
